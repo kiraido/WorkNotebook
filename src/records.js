@@ -72,6 +72,7 @@ function verify(d) {
         typeof item.done !== 'string' ||
         (item.done && !valid(item.done)) ||
         (item.order !== undefined && (!Number.isSafeInteger(item.order) || item.order < 0)) ||
+        !Schedule.check(item) ||
         !validDue(item.due)
       )
         throw Error('Invalid task');
@@ -84,16 +85,18 @@ function readBackup(text) {
   const source = verify(
     obj.version === 1 ? legacy(obj.data, obj.reviews || {}) : obj.version === 2 ? obj.data : null,
   );
-  const entries = Object.entries(source)
-    .filter(([s, v]) => !data[s]?.items.length && !data[s]?.work && (v.items.length || v.work))
-    .map(([s, v]) => [
-      s,
-      {
-        work: v.work,
-        items: v.items.map(({ text, due, done, order }) => ({ text, due, done, order })),
-      },
-    ]);
-  return { entries, skipped: Object.keys(source).length - entries.length };
+  for (const v of Object.values(source))
+    v.items = v.items.map((t) => ({
+      text: t.text,
+      due: t.due,
+      done: t.done,
+      order: t.order,
+      ...Schedule.options(t),
+    }));
+  const entries = Object.entries(source).filter(
+    ([s, v]) => !data[s]?.items.length && !data[s]?.work && (v.items.length || v.work),
+  );
+  return { source, entries, skipped: Object.keys(source).length - entries.length };
 }
 function init() {
   const raw = localStorage.getItem(storage);
@@ -136,6 +139,7 @@ function index() {
   }
   tasks.sort(
     (a, b) =>
+      Number(!!b.pinned) - Number(!!a.pinned) ||
       (a.due || 'z').localeCompare(b.due || 'z') ||
       (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) ||
       a.s.localeCompare(b.s) ||
@@ -153,6 +157,7 @@ function commit(fn, refresh = true) {
     verify(copy);
     localStorage.setItem(storage, JSON.stringify(copy));
     data = copy;
+    queueBackup();
   } catch {
     setSaveStatus('未保存', true);
     fail('保存失败，请检查日期、时间或存储空间。');
@@ -176,6 +181,7 @@ function saveDraft() {
     if (text || quickDue)
       localStorage.setItem(draftKey(day), JSON.stringify({ text, due: quickDue }));
     else localStorage.removeItem(draftKey(day));
+    queueBackup();
     draftFailed = false;
     if (text || quickDue) {
       setSaveStatus('草稿已保存');
@@ -217,6 +223,7 @@ function clearDraft() {
   $('quick').classList.remove('invalid');
   try {
     localStorage.removeItem(draftKey(day));
+    queueBackup();
     draftFailed = false;
   } catch {
     setSaveStatus('草稿清理失败', true);

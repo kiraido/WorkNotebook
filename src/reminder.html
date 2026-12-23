@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; base-uri 'none'"
+    />
+    <link rel="stylesheet" href="app.css" />
+    <title>任务提醒</title>
+  </head>
+  <body class="alarmWindow">
+    <div>
+      <img src="notebook.svg" alt="" />工作笔记本 · 任务提醒<button
+        id="dismissAlarm"
+        aria-label="关闭"
+      >
+        ×
+      </button>
+    </div>
+    <strong id="alarmName"></strong>
+    <footer>
+      <span id="alarmTime"></span><button id="viewAlarm" class="primary">查看任务</button>
+    </footer>
+    <script src="reminder.js"></script>
+  </body>
+</html>

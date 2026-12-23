@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id),
   modal = $('modal'),
   body = $('body');
 const paths = {
+  bell: 'M5 10a7 7 0 1 1 14 0v5l2 3H3l2-3zM10 21h4',
+  delay: 'M20 10a8 8 0 1 0-2 8M12 7v5l2 1M17 16h6M20 13v6',
   up: 'M5 11l7-7 7 7M12 4v16',
   down: 'M5 13l7 7 7-7M12 4v16',
   grip: 'M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1',
@@ -522,7 +524,7 @@ function removeTask(t) {
 function confirmRemove(t) {
   show('确定删除这项任务？');
   add(body, 'div', t.text).className = 'removeText';
-  add(body, 'p', '删除后，6 秒内可点击提示中的「撤销」。');
+  add(body, 'p', (t.repeat ? '删除后同时停止后续重复。' : '') + '6 秒内可点击提示中的「撤销」。');
   const cancel = action('取消', () => modal.close());
   action('确认删除', () => removeTask(t), true).classList.add('removeConfirm');
   cancel.focus();
@@ -560,12 +562,17 @@ function openTaskMenu(r, t, x, y) {
       button.disabled = !peers[pos + step];
       button.title = button.disabled
         ? peers.length === 1
-          ? '只可调整相同截止时间的待办'
+          ? '仅可移动置顶状态和期限相同的待办'
           : step < 0
             ? '已是本组第一项'
             : '已是本组最后一项'
         : '同一优先级内调整顺序';
     }
+  }
+  if (!t.done) {
+    item('pin', 'pin', t.pinned ? '取消任务置顶' : '置顶任务', () => changePin(t));
+    item('delay', 'delay', '自定义延期', () => delayDialog(t));
+    delayChoices(taskMenu, t, true);
   }
   item('copy', 'copy', '复制任务内容', async () => {
     try {
@@ -627,11 +634,14 @@ taskMenu.onkeydown = (e) => {
 function positionOf(list, t) {
   return list.findIndex((x) => x.s === t.s && x.i === t.i);
 }
+function samePriority(a, b) {
+  return !!a && !!b && !!a.pinned === !!b.pinned && a.due === b.due;
+}
 function tiedTasks(t) {
-  return tasks.filter((x) => x.due === t.due && inScope(x) && included(x, filter));
+  return tasks.filter((x) => samePriority(x, t) && inScope(x) && included(x, filter));
 }
 function moveTask(t, to) {
-  const group = tasks.filter((x) => x.due === t.due);
+  const group = tasks.filter((x) => samePriority(x, t));
   const visible = tiedTasks(t);
   const from = positionOf(visible, t);
   if (from < 0 || from === to || !visible[to]) return;
@@ -670,7 +680,7 @@ function stepTask(t, step) {
   if (!visible[pos + step]) {
     note(
       visible.length === 1
-        ? '没有其他相同期限的待办'
+        ? '没有置顶状态和期限相同的其他待办'
         : step < 0
           ? '已是本组第一项'
           : '已是本组最后一项',
@@ -719,7 +729,7 @@ function wireMove(r, t, canMove) {
   r.ondragover = (e) => {
     if (!moving) return;
     clearTarget();
-    if (t.due !== moving.task.due || moving.task === t) return;
+    if (!samePriority(t, moving.task) || moving.task === t) return;
     const target = positionOf(moving.peers, t);
     if (target < 0) return;
     e.preventDefault();
@@ -768,6 +778,27 @@ function row(parent, t, all, canMove) {
   const b = add(r, 'button', t.text, () => edit(t));
   b.className = 'label grow';
   b.title = '点击编辑' + (t.due ? ' · 截止 ' + t.due.replace('T', ' ') : '');
+  if (all && t.pinned) {
+    r.classList.add('pinnedTask');
+    const mark = add(r, 'button', '', () => changePin(t));
+    mark.className = 'pinMark';
+    mark.title = '取消任务置顶';
+    mark.setAttribute('aria-label', mark.title);
+    mark.append(svg('pin'));
+    r.insertBefore(mark, b);
+  }
+  if (t.repeat || (!t.done && t.remind !== undefined)) {
+    const details = add(b, 'span', '');
+    details.className = 'taskMeta';
+    if (t.repeat) {
+      details.append(svg('loop'));
+      add(details, 'span', Schedule.periods[t.repeat.period] + ' · 下次 ' + short(t.repeat.next));
+    }
+    if (!t.done && t.remind !== undefined) {
+      details.append(svg('bell'));
+      add(details, 'span', t.remind ? '提前 ' + t.remind + ' 分钟' : '截止时提醒');
+    }
+  }
   if (all) {
     if (t.s !== day) {
       const tag = add(r, 'button', short(t.s) + ' 记录', () => {
@@ -834,6 +865,9 @@ function render() {
     done = tasks.filter((t) => t.done === day);
   const scope = mode === 'all' ? pending : daily,
     shown = scope.filter((t) => included(t, filter));
+  const alarmCount = alarmTasks().length;
+  $('alerts').title = '任务提醒 · ' + alarmCount + ' 项';
+  $('alerts').classList.toggle('hasAlerts', alarmCount > 0);
   $('n3').textContent = pending.length;
   $('n1').textContent = daily.length;
   $('n2').textContent = done.length;
@@ -879,7 +913,7 @@ function render() {
       }
     }
     arr.forEach((t, i) =>
-      row(list, t, list.id === 'all', arr[i - 1]?.due === t.due || arr[i + 1]?.due === t.due),
+      row(list, t, list.id === 'all', samePriority(arr[i - 1], t) || samePriority(arr[i + 1], t)),
     );
     list.scrollTop = pos;
   }
@@ -1063,8 +1097,10 @@ function deadline(t = null) {
     'p',
     t ? t.text.slice(0, 90) : $('text').value.slice(0, 90) || '为即将添加的任务设置时间。',
   );
+  if (t && !t.done) delayChoices(body, t);
   const initial = t ? t.due : quickDue;
   const picker = dates(initial);
+  if (t?.repeat) add(body, 'small', '在此只调整本次期限。修改重复计划请使用“修改任务”。');
   guardChanges(() => picker.value() !== initial || !picker.check());
   action(
     t ? '保存时间' : '确定',
@@ -1077,6 +1113,7 @@ function deadline(t = null) {
             const item = d[t.s].items[t.i];
             if (item.due !== due) delete item.order;
             item.due = due;
+            if (!due) delete item.remind;
           })
         )
           return;
@@ -1092,6 +1129,7 @@ function deadline(t = null) {
             const item = d[t.s].items[t.i];
             item.due = t.due;
             setOrder(item, t.order);
+            if (t.remind !== undefined) item.remind = t.remind;
           }),
         );
       } else {
@@ -1149,6 +1187,7 @@ function edit(t = null, finished = false, quick = false) {
     feedback('');
   };
   const picker = dates(initialDue);
+  const options = taskOptions(t, s, picker);
   const submit = action(
     t ? '保存修改' : '添加任务',
     () => {
@@ -1164,6 +1203,7 @@ function edit(t = null, finished = false, quick = false) {
         due: picker.value(),
         done: t?.done || (finished ? s : ''),
       };
+      if (!options.apply(entry)) return;
       const i = t ? t.i : data[s]?.items.length || 0;
       if (
         commit((d) => {
@@ -1200,7 +1240,12 @@ function edit(t = null, finished = false, quick = false) {
         armed = true;
         del.textContent = '确认删除';
         del.classList.add('primary');
-        feedback('确定删除这个任务吗？再次点击「确认删除」才会移除。', true);
+        feedback(
+          t.repeat
+            ? '确认删除会停止后续重复任务。'
+            : '确定删除这个任务吗？再次点击「确认删除」才会移除。',
+          true,
+        );
         const back = action('保留任务', () => {
           armed = false;
           del.textContent = '删除';
@@ -1214,7 +1259,10 @@ function edit(t = null, finished = false, quick = false) {
     });
     del.className = 'danger';
   }
-  guardChanges(() => a.value !== initial || picker.value() !== initialDue || !picker.check());
+  guardChanges(
+    () =>
+      options.changed() || a.value !== initial || picker.value() !== initialDue || !picker.check(),
+  );
   a.focus();
   a.setSelectionRange(a.value.length, a.value.length);
 }
@@ -1373,6 +1421,15 @@ $('backup').onclick = () => {
     true,
   );
   action('从备份恢复', () => $('file').click());
+  if (window.desktop?.snapshots) {
+    add(body, 'p', '自动备份保存在本机，保留最近 30 天，包含草稿。');
+    action('自动备份', historyView);
+    if (backupError)
+      action('重试备份', async () => {
+        await backupNow();
+        feedback(backupError ? '备份仍未成功' : '已完成自动备份', backupError);
+      });
+  }
 };
 $('file').onchange = async (e) => {
   const f = e.target.files[0];
@@ -1383,29 +1440,18 @@ $('file').onchange = async (e) => {
     if (f.size > 24 * 1024 * 1024) throw Error('oversized');
     const raw = await f.text();
     if (token !== stamp || !modal.open) return;
-    const { entries, skipped } = readBackup(raw);
-    show('确认恢复');
-    add(body, 'p', '可补入 ' + entries.length + ' 天，跳过已有或空白记录 ' + skipped + ' 天。');
-    if (!entries.length) action('关闭', () => modal.close(), true);
-    if (entries.length)
-      action(
-        '确认补入',
-        () => {
-          if (commit((d) => Object.assign(d, Object.fromEntries(entries)))) {
-            modal.close();
-            note('恢复成功');
-          }
-        },
-        true,
-      );
+    previewRestore(raw);
   } catch {
     if (token !== stamp || !modal.open) return;
     show('无法恢复');
     add(body, 'p', '请使用本程序导出的完整 JSON 文件。');
   }
 };
+$('alerts').onclick = showAlerts;
+window.desktop?.onAlerts?.(showAlerts);
 try {
   init();
+  runSchedule();
 } catch {
   ready = false;
   document.querySelector('main').inert = true;
@@ -1416,6 +1462,7 @@ try {
 let lastDay = now(),
   lastMinute = clock();
 function tick() {
+  runSchedule();
   if (!ready || modal.open || menuRow || moving) return;
   if (now() !== lastDay) {
     const old = lastDay;
@@ -1437,3 +1484,6 @@ function tick() {
 $('file').oncancel = () => feedback('已取消选择文件');
 setInterval(tick, 10000);
 window.onfocus = tick;
+window.addEventListener('beforeunload', () => {
+  if (ready && !restoreBusy) backupNow();
+});
