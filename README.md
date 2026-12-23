@@ -70,6 +70,6 @@ node --test tests/planning.test.js tests/trail.test.js
 python scripts/build_windows.py
 ```
 
-## 来源和许可
+## 组件许可
 
-本项目基于 Work Notebook 1.0.0 继续开发。原项目清单标注作者为 **19807**、许可证为 **MIT**，本仓库沿用 [MIT](LICENSE)。Electron、Chromium 及其组件的许可随 Windows 发行包提供。
+Electron、Chromium 及其组件的许可随 Windows 发行包提供。
