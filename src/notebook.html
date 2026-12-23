@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"
+    />
+    <title>工作笔记本 1.5.1</title>
+    <link rel="stylesheet" href="app.css" />
+    <script defer src="records.js"></script>
+    <script defer src="renderer.js"></script>
+  </head>
+  <body>
+    <div id="veil"></div>
+    <aside id="sidebar" aria-label="日历和最近记录">
+      <div class="brand row">
+        <img alt="" class="notebookMark" src="notebook.svg" />工作笔记本<button
+          id="hideSide"
+          title="收起侧栏 (Esc)"
+          aria-label="收起侧栏"
+          data-i="left"
+        ></button>
+      </div>
+      <label class="search row"
+        ><span data-i="search"></span
+        ><input
+          id="query"
+          aria-label="搜索任务和备注"
+          type="search"
+          placeholder="搜索笔记或日期  Ctrl + F"
+      /></label>
+      <div id="calendar">
+        <div class="row">
+          <button
+            id="foldCal"
+            class="fold"
+            title="折叠日历"
+            aria-controls="grid"
+            aria-expanded="true"
+            data-i="right"
+            aria-label="折叠日历"
+          ></button
+          ><button class="grow" id="month" title="选择日期"></button
+          ><button id="back" data-i="left" title="上个月"></button
+          ><button id="forward" data-i="right" title="下个月"></button>
+        </div>
+        <div id="grid"></div>
+      </div>
+      <button
+        id="foldRecent"
+        class="fold"
+        data-i="right"
+        aria-expanded="true"
+        aria-controls="results"
+      >
+        <b id="caption"></b>
+      </button>
+      <div id="results" class="grow"></div>
+      <button id="backup" data-i="box">备份与恢复</button>
+    </aside>
+    <main>
+      <header>
+        <button
+          id="menu"
+          data-i="panel"
+          title="展开日历和最近记录"
+          aria-expanded="false"
+          aria-controls="sidebar"
+        >
+          <span>侧栏</span></button
+        ><button id="today">今天</button><button id="prev" data-i="left" title="前一天"></button
+        ><button id="pickDay" title="选择日期" aria-haspopup="dialog">
+          <span id="year"></span><span id="day"></span></button
+        ><button id="next" data-i="right" title="后一天"></button>
+        <span id="state" role="status"></span
+        ><button id="pin" data-i="pin" title="窗口置顶" aria-pressed="false">
+          <span>置顶</span></button
+        ><button id="week" title="预览本周工作汇总" class="primary" data-i="week">周报</button>
+      </header>
+      <section class="board">
+        <div class="row heading">
+          <img alt="" class="notebookMark" src="notebook.svg" />
+          <h1 id="wt" class="grow">任务清单</h1>
+          <button id="memo">备注</button
+          ><button id="create" title="详细添加任务（Ctrl + Enter）" data-i="pen">详细添加</button>
+        </div>
+        <form class="row quick" id="quick">
+          <input
+            id="text"
+            aria-label="快速添加任务"
+            class="grow"
+            placeholder="输入任务，回车添加"
+            autocomplete="off"
+          /><button type="button" id="deadline" data-i="clock">截止时间</button
+          ><button class="primary">＋ 添加</button>
+        </form>
+        <div class="row tabs">
+          <button id="every">全部待办<span id="n3"></span></button
+          ><button id="focusDay"><span id="scope">今日安排</span><span id="n1"></span></button
+          ><span class="grow"></span><button id="summary">筛选</button>
+        </div>
+        <div class="list" aria-label="待完成任务" id="all"></div>
+        <div class="doneBox">
+          <div class="row">
+            <button
+              id="expand"
+              aria-controls="finished"
+              aria-expanded="true"
+              class="grow"
+              data-i="right"
+            >
+              <strong id="doneTitle">今日已完成</strong><span id="n2"></span></button
+            ><button id="add2">＋ 补记</button>
+          </div>
+          <div class="list" id="finished"></div>
+        </div>
+      </section>
+    </main>
+    <div id="taskMenu" role="menu" aria-label="任务操作" hidden></div>
+    <dialog id="modal" aria-labelledby="title">
+      <div class="row">
+        <h2 class="grow" id="title"></h2>
+        <button id="close" data-i="close" title="关闭"></button>
+      </div>
+      <div id="body"></div>
+      <div role="status" id="feedback" hidden></div>
+      <div class="row" id="actions"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <input type="file" accept=".json" id="file" hidden />
+  </body>
+</html>

@@ -1,0 +1,26 @@
+# Keep packaging artifacts, profiles and local backups out of version control.
+/dist/
+/build/
+/.cache/
+/.dev-profile/
+/node_modules/
+**/node_modules/
+__pycache__/
+*.py[cod]
+*.log
+*.zip
+*.exe
+*.dll
+*.bak
+*.tmp
+.env*
+*.json
+!src/package.json
+!package.json
+!package-lock.json
+工作笔记本-*.json
+*.lnk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

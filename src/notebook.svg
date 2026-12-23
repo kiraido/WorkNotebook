@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+<defs>
+<linearGradient id="cover" x1="48" y1="12" x2="214" y2="218" gradientUnits="userSpaceOnUse"><stop stop-color="#399780"/><stop offset=".5" stop-color="#217861"/><stop offset="1" stop-color="#105344"/></linearGradient>
+<linearGradient id="spine" x1="26" x2="66" gradientUnits="userSpaceOnUse"><stop stop-color="#105744"/><stop offset=".22" stop-color="#20725e"/><stop offset=".65" stop-color="#328773"/><stop offset="1" stop-color="#267760"/></linearGradient>
+<linearGradient id="page"><stop stop-color="#b5cfc0"/><stop offset=".17" stop-color="#fefbef"/><stop offset="1" stop-color="#efeede"/></linearGradient>
+<linearGradient id="tab" x1="0" x2="0" y1="208" y2="247" gradientUnits="userSpaceOnUse"><stop stop-color="#ce8139"/><stop offset=".36" stop-color="#f6b258"/><stop offset="1" stop-color="#ef9f42"/></linearGradient>
+</defs>
+<path fill="#104b3e" d="M26 180h204v48q0 10-11 10H59q-33 0-33-32z"/>
+<path fill="url(#page)" d="M60 192h161q-8 19 0 35H58a17 17 0 0 1 2-35Z"/>
+<path fill="#92ab9d" opacity=".5" d="M49 207h169v7H50z"/>
+<path fill="url(#tab)" d="M159 204h32v45l-16-11-16 11z"/>
+<path fill="url(#cover)" d="M26 47Q26 12 62 12h140q28 0 28 28v154q0 16-16 16H59q-22 0-33 12Z"/>
+<path fill="url(#spine)" d="M26 47Q26 12 62 12v198q-24 0-36 12Z"/>
+<path stroke="#084a40" stroke-opacity=".42" stroke-width="4" d="M61 13v196"/>
+<path stroke="#b2e6ca" stroke-opacity=".24" stroke-width="3" d="M66 13v195"/>
+<path stroke="#bce9d6" stroke-opacity=".38" stroke-width="3" d="M30 46Q30 15 62 15h140q24 0 24 24"/>
+<path stroke="#fffbee" stroke-linecap="round" stroke-linejoin="round" stroke-width="22" d="m100 112 30 30 61-64"/>
+</svg>
