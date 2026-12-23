@@ -2336,3 +2336,327 @@ body.alarmWindow {
     margin-top: 5px;
   }
 }
+
+/* Task categories and follow-up journal */
+#nFollow {
+  border-radius: 12px;
+  background: #eef1ed;
+  color: #50665e;
+  padding: 2px 7px;
+  font: 600 12px Arial;
+}
+#following[aria-pressed='true'] #nFollow {
+  background: #98621a;
+  color: #fff;
+}
+.tabs #following[aria-pressed='true'] {
+  color: #865117;
+  background: #fbefd9;
+}
+#summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: clamp(72px, 17vw, 210px);
+}
+#summary svg {
+  width: 15px;
+  height: 15px;
+}
+#summary:after {
+  display: none;
+}
+.board .entry .trailJump {
+  position: relative;
+  width: 30px;
+  height: 31px;
+  flex: none;
+  color: #56786d;
+}
+.entry .trailJump:hover {
+  color: #125341;
+  background: #d9ece2;
+}
+.entry .trailJump.hasProgress:after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #218361;
+  border: 1px solid white;
+  position: absolute;
+  top: 5px;
+  right: 3px;
+}
+.entry .categoryTag,
+.entry .followTag {
+  border-radius: 6px;
+  background: #e0eee6;
+  color: #246249;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 1px 7px;
+  max-width: 148px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.categoryTag[data-color='1'] {
+  background: #e7eef7;
+  color: #335c89;
+}
+.categoryTag[data-color='2'] {
+  background: #eae8f6;
+  color: #5c5087;
+}
+.categoryTag[data-color='3'] {
+  background: #f6e9ed;
+  color: #8b435e;
+}
+.categoryTag[data-color='4'] {
+  background: #e2f2f1;
+  color: #266d73;
+}
+.entry .followTag {
+  color: #895411;
+  background: #fff0d7;
+}
+.memoBadge {
+  display: inline-flex;
+  color: #4a7866;
+}
+#body .filterLabel {
+  display: block;
+  margin: 9px 0 6px;
+  font-weight: 600;
+}
+.categoryChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-height: 23vh;
+  overflow: auto;
+}
+.categoryChips button {
+  background: #eff3f0;
+  white-space: normal;
+  word-break: break-all;
+}
+.categoryChips button:hover {
+  background: #e1eee7;
+}
+.categoryChips [aria-pressed='true'],
+.categoryChips [aria-pressed='true']:hover {
+  background: #186654;
+  color: white;
+}
+.editorTabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: #edf3ee;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.editorTabs button {
+  flex: 1;
+  font-size: 14px;
+  color: #4b6a60;
+}
+.editorTabs button[aria-pressed='true'] {
+  color: #125643;
+  font-weight: 600;
+  background: white;
+  box-shadow: 0 1px 4px #1b493517;
+}
+.trackingFields {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 10px;
+}
+.trackingFields label,
+.memoField {
+  display: block;
+  font-size: 13px;
+  color: #476458;
+}
+.trackingFields input,
+.trackingFields select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  min-width: 0;
+  border: 1px solid #cdded3;
+  background: #f7faf8;
+  border-radius: 8px;
+  padding: 8px;
+  height: 38px;
+  font:
+    14px 'Microsoft YaHei UI',
+    sans-serif;
+  color: #233d37;
+}
+.trackingFields label {
+  min-width: 0;
+}
+.trackingFields input:focus,
+.trackingFields select:focus {
+  border-color: #448468;
+  outline: 1px solid #448468;
+}
+.memoField {
+  margin-top: 10px;
+}
+#body textarea.field[aria-label='任务内容'] {
+  height: 69px;
+  margin-bottom: 9px;
+  line-height: 1.5;
+}
+#body #taskMemo {
+  height: 62px;
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+#body #progress {
+  height: 84px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.trailSubject {
+  display: block;
+  margin-top: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 74px;
+  overflow: auto;
+}
+.trailList {
+  margin: 16px 8px 4px;
+  padding: 0;
+  list-style: none;
+}
+.trailList li {
+  padding: 0 0 15px 18px;
+  border-left: 2px solid #e0eae4;
+  position: relative;
+}
+.trailList li:last-child {
+  padding-bottom: 0;
+  border-color: transparent;
+}
+.trailList li:before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8ea99d;
+  box-shadow: 0 0 0 3px white;
+}
+.trailList li[data-kind='progress']:before {
+  background: #137252;
+}
+#body .trailList small {
+  font-size: 12px;
+  color: #657871;
+}
+.trailList li > div {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  margin-top: 4px;
+}
+.trailList li[data-kind='progress'] > div {
+  background: #eef7f0;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+#taskMenu > button {
+  min-height: 30px;
+  padding-block: 6px;
+}
+#taskMenu hr {
+  margin: 3px 6px;
+}
+#body:has(.editorTabs) {
+  max-height: calc(100vh - 217px);
+  padding: 2px 5px 2px 2px;
+  scrollbar-width: thin;
+}
+@media (max-width: 980px) {
+  .tabs #summary span {
+    max-width: 106px;
+  }
+  .tabs > button:not(#summary) {
+    padding: 7px 9px;
+  }
+}
+@media (max-width: 620px) {
+  .tabs > button:not(#summary) {
+    padding: 7px 5px;
+    gap: 3px;
+    font-size: 13px;
+  }
+  .tabs {
+    gap: 1px;
+  }
+  #summary {
+    padding: 7px;
+    min-width: 32px;
+  }
+  #summary span {
+    display: none;
+  }
+  #summary svg {
+    width: 17px;
+    height: 17px;
+  }
+  #n1,
+  #n2,
+  #n3,
+  #nFollow {
+    padding: 2px 5px;
+  }
+  #all .entry .trailJump,
+  #finished .entry .trailJump {
+    width: 25px;
+  }
+  #all .entry .label,
+  #finished .entry .label {
+    font-size: 14px;
+  }
+  #all .entry .due {
+    font-size: 11px;
+    max-width: 103px;
+    white-space: normal;
+    padding: 4px 5px;
+  }
+  #all .entry .categoryTag {
+    max-width: 95px;
+  }
+  #all .taskMeta {
+    font-size: 11px;
+  }
+  #body .trackingFields input,
+  #body .trackingFields select {
+    height: 34px;
+    padding: 6px;
+  }
+}
+@media (max-height: 650px) {
+  #body:has(.editorTabs) {
+    max-height: calc(100vh - 181px);
+  }
+  #body textarea.field[aria-label='任务内容'],
+  #body #taskMemo {
+    height: 54px;
+    font-size: 14px;
+    padding: 6px 9px;
+  }
+  .editorTabs {
+    margin-bottom: 4px;
+  }
+  .memoField {
+    margin-top: 6px;
+  }
+}

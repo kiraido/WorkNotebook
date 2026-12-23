@@ -367,16 +367,18 @@ function taskOptions(t, s, picker) {
   };
 }
 function changePin(t) {
+  const old = data[t.s].items[t.i];
   if (
     commit((d) => {
       d[t.s].items[t.i].pinned = !t.pinned;
+      Trail.record(old, d[t.s].items[t.i]);
     })
   ) {
     locate(t.s, t.i);
     note(
       t.pinned ? '已取消任务置顶' : '已置顶任务',
       undoFor((d) => {
-        d[t.s].items[t.i].pinned = !!t.pinned;
+        d[t.s].items[t.i] = old;
       }),
     );
   }
@@ -393,6 +395,7 @@ function delayTask(t, count, unit) {
       const item = d[t.s].items[t.i];
       item.due = due;
       delete item.order;
+      Trail.record(old, item);
     })
   ) {
     if (modal.open) modal.close();

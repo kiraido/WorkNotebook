@@ -3,6 +3,10 @@ const $ = (id) => document.getElementById(id),
   modal = $('modal'),
   body = $('body');
 const paths = {
+  history: 'M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v6l4 2',
+  follow: 'M6 3h12M6 21h12M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4',
+  memo: 'M5 3h14v13l-5 5H5zM14 21v-5h5M8 8h8M8 12h4',
+  funnel: 'M3 5h18l-7 8v5l-4 2v-7z',
   bell: 'M5 10a7 7 0 1 1 14 0v5l2 3H3l2-3zM10 21h4',
   delay: 'M20 10a8 8 0 1 0-2 8M12 7v5l2 1M17 16h6M20 13v6',
   up: 'M5 11l7-7 7 7M12 4v16',
@@ -126,12 +130,17 @@ function spot(e) {
 }
 function locate(s, i) {
   const t = tasks.find((x) => x.s === s && x.i === i);
+  if (t?.done && !categoryMatches(t)) {
+    categoryScope = null;
+    render();
+  }
   if (t?.done && t.done === day) {
     openDone = true;
     toggleDone();
   }
   if (t && !t.done && (!inScope(t) || !included(t, filter))) {
-    if (!inScope(t)) mode = 'all';
+    if (!categoryMatches(t)) categoryScope = null;
+    if (!sameMode(t)) mode = 'all';
     filter = 0;
     render();
   }
@@ -243,6 +252,7 @@ function go(s, scope = 'day') {
   $('next').disabled = !valid(shift(day, 1));
   clearToast();
   mode = scope;
+  categoryScope = null;
   filter = 0;
   $('all').scrollTop = 0;
   $('finished').scrollTop = 0;
@@ -328,10 +338,24 @@ function selectResult(s, q) {
     feedback('已定位到备注中的关键词');
     return;
   }
-  const t = tasks.find((t) => (t.done || t.s) === s && (!q || t.text.toLowerCase().includes(q)));
+  const t = tasks.find(
+    (t) => (t.done || t.s) === s && (!q || Trail.searchText(t).toLowerCase().includes(q)),
+  );
   if (t) {
     locate(t.s, t.i);
-    note('已定位到 ' + short(s) + ' 的任务');
+    if (
+      q &&
+      t.history?.some((e) => e.text.toLowerCase().includes(q)) &&
+      !t.text.toLowerCase().includes(q) &&
+      !t.memo?.toLowerCase().includes(q)
+    )
+      edit(t, false, false, true);
+    else if (q && t.memo?.toLowerCase().includes(q)) {
+      edit(t);
+      const i = t.memo.toLowerCase().indexOf(q);
+      $('taskMemo').focus();
+      $('taskMemo').setSelectionRange(i, i + q.length);
+    } else note('已定位到 ' + short(s) + ' 的任务');
   } else if (get(s).work) $('memo').click();
   else note('正在查看 ' + s);
 }
@@ -457,16 +481,17 @@ function onDay(t) {
   return t.s === day || t.due.slice(0, 10) === day;
 }
 function inScope(t) {
-  return !t.done && (mode === 'all' || onDay(t));
+  return sameMode(t) && categoryMatches(t);
 }
 function choose(m) {
   mode = m;
   filter = 0;
   render();
   $('all').scrollTop = 0;
-  flash($(m === 'all' ? 'every' : 'focusDay'));
+  flash($(m === 'all' ? 'every' : m === 'follow' ? 'following' : 'focusDay'));
 }
 $('every').onclick = () => choose('all');
+$('following').onclick = () => choose('follow');
 $('focusDay').onclick = () => choose('day');
 $('expand').onclick = () => {
   openDone = !openDone;
@@ -477,28 +502,7 @@ function toggleDone() {
   $('finished').hidden = !openDone;
   $('expand').title = openDone ? '收起已完成任务' : '展开已完成任务';
 }
-$('summary').onclick = () => {
-  show('按截止时间筛选');
-  add(
-    body,
-    'small',
-    (mode === 'all' ? '全部待办' : short(day) + '安排') +
-      ' · 逾期优先，其余按截止时间从近到远排列。',
-  );
-  filters.forEach((name, i) => {
-    const n = tasks.filter((t) => inScope(t) && included(t, i)).length;
-    const b = add(body, 'button', name, () => {
-      filter = i;
-      render();
-      $('all').scrollTop = 0;
-      modal.close();
-      note(name + ' · ' + n + ' 项');
-    });
-    b.className = 'choice' + (filter === i ? ' active' : '');
-    b.setAttribute('aria-pressed', filter === i);
-    add(b, 'span', n + ' 项' + (filter === i ? '  ✓' : ''));
-  });
-};
+$('summary').onclick = filterPanel;
 const taskMenu = $('taskMenu');
 let menuRow = null;
 function closeTaskMenu(restore = false) {
@@ -546,6 +550,9 @@ function openTaskMenu(r, t, x, y) {
     return b;
   }
   item('edit', 'pen', '修改任务', () => edit(t));
+  item('history', 'history', '记录进展 / 时间线', () => edit(t, false, false, true));
+  if (!t.done)
+    item('follow', 'follow', t.following ? '转回待处理' : '转为跟进中', () => toggleFollow(t));
   item('due', 'clock', t.due ? '修改截止时间' : '设置截止时间', () => deadline(t));
   item('toggle', t.done ? 'loop' : 'check', t.done ? '恢复为待办' : '标记为已完成', () =>
     r.querySelector('.check').click(),
@@ -759,18 +766,25 @@ function row(parent, t, all, canMove) {
   r.dataset.i = t.i;
   if (all) wireMove(r, t, canMove);
   const c = add(r, 'button', '', () => {
-    const dest = mode === 'all' ? now() : day;
-    if (commit((d) => (d[t.s].items[t.i].done = t.done ? '' : dest))) {
+    const dest = mode === 'day' ? day : now();
+    const old = data[t.s].items[t.i];
+    if (
+      commit((d) => {
+        const item = d[t.s].items[t.i];
+        item.done = t.done ? '' : dest;
+        Trail.record(old, item);
+      })
+    ) {
       locate(t.s, t.i);
       note(
         t.done
           ? '已恢复到 ' + short(t.s) + ' 的待完成任务'
           : '已记入 ' + short(dest) + ' 的已完成任务',
-        undoFor((d) => (d[t.s].items[t.i].done = t.done)),
+        undoFor((d) => (d[t.s].items[t.i] = old)),
       );
     }
   });
-  c.title = t.done ? '恢复为待完成' : '标记完成，记入 ' + (mode === 'all' ? now() : day);
+  c.title = t.done ? '恢复为待完成' : '标记完成，记入 ' + (mode === 'day' ? day : now());
   c.setAttribute('aria-label', c.title + ' · ' + t.text);
   c.className = 'check' + (t.done ? ' done' : '');
   c.setAttribute('role', 'checkbox');
@@ -787,9 +801,24 @@ function row(parent, t, all, canMove) {
     mark.append(svg('pin'));
     r.insertBefore(mark, b);
   }
-  if (t.repeat || (!t.done && t.remind !== undefined)) {
+  if (
+    t.category ||
+    t.memo ||
+    (!t.done && t.following) ||
+    t.repeat ||
+    (!t.done && t.remind !== undefined)
+  ) {
     const details = add(b, 'span', '');
     details.className = 'taskMeta';
+    if (!t.done && t.following) add(details, 'span', '跟进中').className = 'followTag';
+    if (t.category) details.append(categoryTag(t.category));
+    if (t.memo) {
+      const badge = add(details, 'span', '');
+      badge.className = 'memoBadge';
+      badge.title = '有任务备注';
+      badge.append(svg('memo'));
+      badge.setAttribute('aria-label', '有任务备注');
+    }
     if (t.repeat) {
       details.append(svg('loop'));
       add(details, 'span', Schedule.periods[t.repeat.period] + ' · 下次 ' + short(t.repeat.next));
@@ -814,6 +843,12 @@ function row(parent, t, all, canMove) {
     e.title = '设置截止时间';
     e.prepend(svg('clock'));
   }
+  const trail = add(r, 'button', '', () => edit(t, false, false, true));
+  trail.className = 'trailJump';
+  trail.title = '记录进展 / 处理时间线';
+  trail.setAttribute('aria-label', '处理时间线 · ' + t.text);
+  trail.append(svg('history'));
+  if (t.history?.some((e) => e.type === 'progress')) trail.classList.add('hasProgress');
   const more = add(r, 'button', '•••', () => {
     if (r === menuRow) {
       closeTaskMenu(true);
@@ -860,14 +895,17 @@ function row(parent, t, all, canMove) {
 function render() {
   endMove();
   closeTaskMenu();
-  const pending = tasks.filter((t) => !t.done),
+  const pending = tasks.filter((t) => !t.done && categoryMatches(t)),
+    following = pending.filter((t) => t.following),
     daily = pending.filter(onDay),
-    done = tasks.filter((t) => t.done === day);
-  const scope = mode === 'all' ? pending : daily,
+    done = tasks.filter((t) => t.done === day && categoryMatches(t));
+  const scope = mode === 'all' ? pending : mode === 'follow' ? following : daily,
     shown = scope.filter((t) => included(t, filter));
   const alarmCount = alarmTasks().length;
   $('alerts').title = '任务提醒 · ' + alarmCount + ' 项';
   $('alerts').classList.toggle('hasAlerts', alarmCount > 0);
+  $('nFollow').textContent = following.length;
+  $('following').setAttribute('aria-pressed', mode === 'follow');
   $('n3').textContent = pending.length;
   $('n1').textContent = daily.length;
   $('n2').textContent = done.length;
@@ -889,27 +927,38 @@ function render() {
         add(list, 'button', '还没有完成记录，点击补记', () => edit(null, true)).className = 'empty';
       } else {
         const b = add(list, 'button', '', () => {
-          if (filter) {
+          if (filter || categoryScope !== null) {
+            categoryScope = null;
             filter = 0;
             render();
             note('已清除筛选');
           } else edit(null, false, true);
         });
         b.className = 'empty';
-        b.append(svg(filter ? 'search' : 'flag'));
+        const narrowed = filter || categoryScope !== null;
+        b.append(svg(narrowed ? 'search' : 'flag'));
         add(
           b,
           'strong',
-          filter
+          narrowed
             ? '没有符合条件的任务'
-            : mode === 'day'
-              ? '当天暂无安排'
-              : done.length
-                ? '待办已清空'
-                : '从第一项任务开始',
+            : mode === 'follow'
+              ? '暂时没有跟进中的任务'
+              : mode === 'day'
+                ? '当天暂无安排'
+                : done.length
+                  ? '待办已清空'
+                  : '从第一项任务开始',
         );
-        if (!filter) add(b, 'small', '在上方输入后按回车，或点这里填写详情');
-        add(b, 'span', filter ? '清除筛选' : mode === 'day' ? '＋ 添加当天任务' : '＋ 添加任务');
+        if (!narrowed)
+          add(
+            b,
+            'small',
+            mode === 'follow'
+              ? '右键待办可转为跟进中，也可在这里直接添加'
+              : '在上方输入后按回车，或点这里填写详情',
+          );
+        add(b, 'span', narrowed ? '清除筛选' : mode === 'day' ? '＋ 添加当天任务' : '＋ 添加任务');
       }
     }
     arr.forEach((t, i) =>
@@ -917,15 +966,26 @@ function render() {
     );
     list.scrollTop = pos;
   }
-  $('memo').textContent = data[day]?.work ? '查看备注 •' : '备注';
+  $('memo').textContent = data[day]?.work ? '日备注 •' : '日备注';
   const late = scope.filter((t) => dueLabel(t)[1] === 'late').length;
-  $('summary').textContent = filter
-    ? filters[filter] + ' · ' + shown.length
-    : late
-      ? late + ' 项逾期 · 筛选'
-      : '按期限筛选';
-  $('summary').classList.toggle('active', !!filter);
-  $('text').placeholder = day === now() ? '输入任务，回车添加' : '添加到 ' + short(day);
+  const activeFilter = [
+    categoryScope === null ? '' : categoryScope || '未分类',
+    filter ? filters[filter] : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const title = activeFilter || (late ? late + ' 项逾期 · 筛选' : '分类与筛选');
+  $('summary').replaceChildren(svg('funnel'));
+  add($('summary'), 'span', title);
+  $('summary').title = activeFilter ? title + ' · ' + shown.length + ' 项' : '按分类和期限筛选';
+  $('summary').setAttribute('aria-label', $('summary').title);
+  $('summary').classList.toggle('active', !!activeFilter);
+  $('text').placeholder =
+    mode === 'follow'
+      ? '添加跟进任务'
+      : day === now()
+        ? '输入任务，回车添加'
+        : '添加到 ' + short(day);
 }
 $('finished').onclick = (e) => {
   if (e.target === $('finished')) edit(null, true);
@@ -1108,12 +1168,14 @@ function deadline(t = null) {
       if (!picker.check()) return;
       const due = picker.value();
       if (t) {
+        const old = data[t.s].items[t.i];
         if (
           !commit((d) => {
             const item = d[t.s].items[t.i];
             if (item.due !== due) delete item.order;
             item.due = due;
             if (!due) delete item.remind;
+            Trail.record(old, item);
           })
         )
           return;
@@ -1126,10 +1188,7 @@ function deadline(t = null) {
         note(
           due ? '截止时间已更新，任务已重新排序' : '已清除截止时间',
           undoFor((d) => {
-            const item = d[t.s].items[t.i];
-            item.due = t.due;
-            setOrder(item, t.order);
-            if (t.remind !== undefined) item.remind = t.remind;
+            d[t.s].items[t.i] = old;
           }),
         );
       } else {
@@ -1174,7 +1233,7 @@ function guardChanges(changed) {
     return false;
   };
 }
-function edit(t = null, finished = false, quick = false) {
+function edit(t = null, finished = false, quick = false, history = false) {
   const s = t?.s || day,
     initial = t?.text || (quick ? $('text').value : ''),
     initialDue = t?.due ?? (quick ? quickDue : '');
@@ -1186,24 +1245,44 @@ function edit(t = null, finished = false, quick = false) {
     a.classList.remove('invalid');
     feedback('');
   };
+  const profile = trackingEditor(t, finished, history);
   const picker = dates(initialDue);
   const options = taskOptions(t, s, picker);
   const submit = action(
     t ? '保存修改' : '添加任务',
     () => {
       if (!a.value.trim()) {
+        profile.activate(false);
         a.classList.add('invalid');
         fail('请先填写任务内容。');
         a.focus();
         return;
       }
-      if (!picker.check()) return;
+      if (!picker.check()) {
+        profile.activate(false);
+        return;
+      }
       const entry = {
         text: a.value.trim(),
         due: picker.value(),
         done: t?.done || (finished ? s : ''),
       };
-      if (!options.apply(entry)) return;
+      if (!options.apply(entry)) {
+        profile.activate(false);
+        return;
+      }
+      if (
+        profile.isHistory() &&
+        !profile.changed() &&
+        !options.changed() &&
+        a.value === initial &&
+        picker.value() === initialDue
+      ) {
+        fail('请填写一条进展，或调整任务状态后再保存。');
+        profile.progress.focus();
+        return;
+      }
+      profile.apply(entry);
       const i = t ? t.i : data[s]?.items.length || 0;
       if (
         commit((d) => {
@@ -1217,6 +1296,7 @@ function edit(t = null, finished = false, quick = false) {
         modal.close();
         if (quick) clearDraft();
         added(s, i, entry.done, !!t);
+        if (profile.progress.value.trim()) note('进展已保存到处理时间线');
       }
     },
     true,
@@ -1228,6 +1308,12 @@ function edit(t = null, finished = false, quick = false) {
     }
   };
   action('插入时间', () => {
+    if (profile.isHistory()) {
+      const p = profile.progress;
+      p.focus();
+      p.setRangeText(clock() + '  ', p.selectionStart, p.selectionStart, 'end');
+      return;
+    }
     a.focus();
     a.setRangeText(clock() + '  ', a.selectionStart, a.selectionStart, 'end');
     a.oninput();
@@ -1261,10 +1347,18 @@ function edit(t = null, finished = false, quick = false) {
   }
   guardChanges(
     () =>
-      options.changed() || a.value !== initial || picker.value() !== initialDue || !picker.check(),
+      profile.changed() ||
+      options.changed() ||
+      a.value !== initial ||
+      picker.value() !== initialDue ||
+      !picker.check(),
   );
-  a.focus();
-  a.setSelectionRange(a.value.length, a.value.length);
+  profile.finish();
+  profile.progress.onkeydown = profile.memo.onkeydown = a.onkeydown;
+  if (!history) {
+    a.focus();
+    a.setSelectionRange(a.value.length, a.value.length);
+  }
 }
 $('create').onclick = () => edit(null, false, true);
 $('wt').parentNode.onclick = (e) => {
@@ -1287,7 +1381,15 @@ $('quick').onsubmit = (e) => {
   const i = data[day]?.items.length || 0;
   if (
     commit((d) =>
-      (d[day] ??= blank()).items.push({ text: a.value.trim(), due: quickDue, done: '' }),
+      (d[day] ??= blank()).items.push(
+        Trail.record(null, {
+          text: a.value.trim(),
+          due: quickDue,
+          done: '',
+          category: categoryScope || '',
+          following: mode === 'follow',
+        }),
+      ),
     )
   ) {
     clearDraft();
@@ -1319,7 +1421,7 @@ $('memo').onclick = () => {
     'close',
     () => {
       side();
-      $('memo').textContent = data[day]?.work ? '查看备注 •' : '备注';
+      $('memo').textContent = data[day]?.work ? '日备注 •' : '日备注';
     },
     { once: true },
   );
@@ -1357,14 +1459,24 @@ $('week').onclick = () => {
   for (let i = 0; i < 7; i++) {
     const s = shift(start, i),
       v = [short(s) + ' ' + wd(s)];
-    for (const done of [true, false]) {
+    for (const stage of ['已完成', '跟进中', '待处理']) {
       const arr = tasks
-        .filter((t) => (done ? t.done === s : !t.done && t.s === s))
+        .filter((t) => (t.done || t.s) === s && Trail.stage(t) === stage)
         .map(
-          (t) => '• ' + t.text + (!done && t.due ? '（截止 ' + t.due.replace('T', ' ') + '）' : ''),
+          (t) =>
+            '• ' +
+            (t.category ? '【' + t.category + '】' : '') +
+            t.text +
+            (!t.done && t.due ? '（截止 ' + t.due.replace('T', ' ') + '）' : ''),
         );
-      if (arr.length) v.push((done ? '已完成任务' : '待完成任务') + '\n' + arr.join('\n'));
+      if (arr.length) v.push(stage + '任务' + '\n' + arr.join('\n'));
     }
+    const progress = tasks.flatMap((t) =>
+      (t.history || [])
+        .filter((e) => e.type === 'progress' && fmt(new Date(e.at)) === s)
+        .map((e) => '• ' + t.text + '　' + e.text),
+    );
+    if (progress.length) v.push('跟进记录\n' + progress.join('\n'));
     if (data[s]?.work.trim()) v.push(data[s].work);
     if (v.length > 1) out.push(v.join('\n'));
   }

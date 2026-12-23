@@ -7,11 +7,13 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"
     />
-    <title>工作笔记本 1.6.0</title>
+    <title>工作笔记本 1.7.0</title>
     <link rel="stylesheet" href="app.css" />
     <script defer src="schedule.js"></script>
+    <script defer src="trail.js"></script>
     <script defer src="records.js"></script>
     <script defer src="services.js"></script>
+    <script defer src="tracking.js"></script>
     <script defer src="renderer.js"></script>
   </head>
   <body>
@@ -31,7 +33,7 @@
           id="query"
           aria-label="搜索任务和备注"
           type="search"
-          placeholder="搜索笔记或日期  Ctrl + F"
+          placeholder="任务、备注、进展  Ctrl + F"
       /></label>
       <div id="calendar">
         <div class="row">
@@ -86,7 +88,7 @@
           <img alt="" class="notebookMark" src="notebook.svg" />
           <h1 id="wt" class="grow">任务清单</h1>
           <button id="alerts" data-i="bell" title="任务提醒" aria-label="任务提醒"></button
-          ><button id="memo">备注</button
+          ><button id="memo">日备注</button
           ><button id="create" title="详细添加任务（Ctrl + Enter）" data-i="pen">详细添加</button>
         </div>
         <form class="row quick" id="quick">
@@ -102,7 +104,8 @@
         <div class="row tabs">
           <button id="every">全部待办<span id="n3"></span></button
           ><button id="focusDay"><span id="scope">今日安排</span><span id="n1"></span></button
-          ><span class="grow"></span><button id="summary">筛选</button>
+          ><button id="following">跟进中<span id="nFollow"></span></button><span class="grow"></span
+          ><button id="summary">筛选</button>
         </div>
         <div class="list" aria-label="待完成任务" id="all"></div>
         <div class="doneBox">

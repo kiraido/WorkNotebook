@@ -113,6 +113,11 @@ const Schedule = (() => {
         const due = r.time ? date + 'T' + r.time : '';
         const following = next(date, r.period, r.anchor);
         const fresh = { text: task.text, done: '', due, pinned: !!task.pinned, id: uid() };
+        if (task.category) fresh.category = task.category;
+        if (task.memo) fresh.memo = task.memo;
+        fresh.history = [
+          { at: clock.getTime(), type: 'repeat', text: '自动生成 · ' + periods[r.period] + '任务' },
+        ];
         if (due && validReminder(task.remind)) fresh.remind = task.remind;
         if (isDate(following)) fresh.repeat = { ...r, next: following };
         delete task.repeat;

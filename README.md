@@ -14,7 +14,17 @@
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
-## 1.6.0 亮点
+## 1.7.0 · 分类与跟进
+
+- **任务分类**　在编辑窗口输入或选用分类。通过清单右侧的筛选按钮组合查看分类和期限。
+- **跟进中**　右键切换跟进状态。跟进中仍计入待办，也可单独查看。勾选后归入已完成，取消勾选可回到原状态。
+- **任务备注**　单独记录每项任务的联系人和要求。回看每日工作可使用“日备注”。
+- **处理时间线**　点击行尾的时间线图标追加进展。系统按操作时间记录状态、期限、分类等变更。旧任务保留原记录日期，从升级后开始记录变更。
+- **检索与周报**　支持搜索分类、任务备注和进展。周报汇总本周手动填写的进展，不自动带入任务备注正文。
+
+![处理时间线示例](docs/timeline.png)
+
+## 提醒与重复任务
 
 - **到期提醒**　编辑任务时选择截止时、提前 30 分钟、提前 1 小时或自定义分钟数。点击铃铛查看提醒。程序运行或最小化时可显示桌面弹窗，退出后暂停，重开时补发。
 - **任务置顶**　右键选择置顶，重要事项排在待办前面。窗口置顶仍由顶部图钉控制。
@@ -36,7 +46,7 @@
 
 ## 开发与测试
 
-`src/` 是 Electron 应用目录。`main.js` 负责桌面窗口和文件导出，`preload.js` 暴露有限的桌面接口，`records.js` 处理数据和备份，`renderer.js` 负责交互。`schedule.js` 计算重复周期和提醒时间，`services.js` 提供任务设置和备份界面，`vault.js` 管理本机备份文件。
+`src/` 是 Electron 应用目录。`main.js` 负责桌面窗口和文件导出，`preload.js` 暴露有限的桌面接口，`records.js` 处理数据和备份，`renderer.js` 负责交互。`schedule.js` 计算重复周期和提醒时间，`services.js` 提供任务设置和备份界面，`vault.js` 管理本机备份文件，`trail.js` 和 `tracking.js` 处理任务分类、状态及进展记录。
 
 在仓库根目录运行下列命令。开发预览需要 Node.js 和 npm，使用单独的本地测试目录。
 
@@ -50,7 +60,8 @@ npx --yes electron@45.7.0 ./src --user-data-dir="$PWD/.dev-profile"
 python -m pip install playwright
 python tests/test_tasks.py
 python tests/test_planning.py
-node --test tests/planning.test.js
+python tests/test_tracking.py
+node --test tests/planning.test.js tests/trail.test.js
 ```
 
 在 Windows x64 上构建免安装包只需要 Python 3.10 以上。构建脚本会下载并校验固定版本的 Electron 官方运行环境。也可将本地官方 ZIP 路径作为首个参数传入。输出位于 `dist/`。

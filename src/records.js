@@ -72,6 +72,7 @@ function verify(d) {
         typeof item.done !== 'string' ||
         (item.done && !valid(item.done)) ||
         (item.order !== undefined && (!Number.isSafeInteger(item.order) || item.order < 0)) ||
+        !Trail.valid(item) ||
         !Schedule.check(item) ||
         !validDue(item.due)
       )
@@ -92,6 +93,7 @@ function readBackup(text) {
       done: t.done,
       order: t.order,
       ...Schedule.options(t),
+      ...Trail.fields(t),
     }));
   const entries = Object.entries(source).filter(
     ([s, v]) => !data[s]?.items.length && !data[s]?.work && (v.items.length || v.work),
@@ -134,7 +136,7 @@ function index() {
       if (!t.done && t.due) dueDates.add(t.due.slice(0, 10));
       const r = record(t.done || s);
       r[t.done ? 'done' : 'pending']++;
-      r.plan += t.text + '\n';
+      r.plan += Trail.searchText(t) + '\n';
     });
   }
   tasks.sort(
