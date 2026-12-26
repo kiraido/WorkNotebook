@@ -20,7 +20,9 @@ with sync_playwright() as p:
     def row(text):return a.locator('#all .entry').filter(has=a.locator('.label',has_text=text))
     def right(t):row(t).locator('.label').click(button='right')
     c=a.click
-    def op(action):c('[data-op='+action+']')
+    def op(action):
+        if action in ('up','down'):c('[data-group=extra]')
+        c('[data-op='+action+']')
     check('早甲乙丙丁戊己')
     right('早')
     assert a.is_disabled('[data-op=up]') and a.is_disabled('[data-op=down]')

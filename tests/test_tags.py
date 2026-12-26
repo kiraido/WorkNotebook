@@ -41,6 +41,7 @@ def verify_tags(page):
     click('#toast button')
     assert tags()==['紧急','重要','合同']
     row.locator('.label').click(button='right')
+    click('[data-group=extra]')
     click('[data-op=tags]')
     select('家客')
     save()

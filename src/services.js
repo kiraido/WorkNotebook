@@ -423,7 +423,7 @@ function delayChoices(parent, t, compact = false) {
   const group = add(parent, 'div', '');
   group.className = 'delays';
   const button = (label, amount, unit) => {
-    const b = add(group, 'button', label, () => {
+    const b = add(group, 'button', compact ? label.replace('+', '延期 ') : label, () => {
       closeTaskMenu(true);
       delayTask(t, amount, unit);
     });

@@ -20,6 +20,14 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
+### 1.7.5 · 精简任务菜单
+
+右键任务或点行尾「•••」打开菜单。普通待办有七个一级入口，有流程的任务可直接推进当前步骤。悬停或点击「截止与延期」可设置期限、快捷延期或自定义时长。在「更多操作」里可以编辑标签、置顶、调序、复制或删除。窄窗口可点「返回」。
+
+用方向键上下选择，按 → 展开子菜单，按 ← 或 Esc 返回。鼠标点击快速输入框时只显示单层细边，按 Tab 切换时保留键盘焦点提示。
+
+![截止与延期 · Deadline options](docs/menu.png)
+
 ### 1.7.4 · 清单配色
 
 清单和侧栏使用纯白背景。蓝色、湖青色、琥珀色和绿色分别标记全部待办、当日安排、跟进中和已完成。逾期任务保留红色文字提示。记录日期按星期配色，悬停可查看完整日期和星期。颜色不影响排序。
@@ -41,7 +49,7 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 ### 1.7.1 · 彩色标签
 
 - 快捷输入时点「标签」，或在任务详情中多选紧急、重要、隐患、家客、综合。自定义名称最多 20 个字符，回车添加。
-- 标签紧跟在任务名右侧，点标签或右键选择「编辑标签」可修改。超过三个时点开查看全部。
+- 标签紧跟在任务名右侧，点标签或右键选择「更多操作 → 编辑标签」可修改。超过三个时点开查看全部。
 - 筛选面板支持按标签、分类和期限组合查看。标签不改变排序，重复任务的下一期沿用已有标签。
 
 ### 1.7.0 · 分类与跟进
@@ -57,15 +65,15 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 ### 提醒与重复任务
 
 - **到期提醒**　编辑任务时选择截止时、提前 30 分钟、提前 1 小时或自定义分钟数。点击铃铛查看提醒。程序运行或最小化时会显示桌面弹窗，退出后暂停，重开时补发未完成任务的提醒。
-- **任务置顶**　右键选择置顶，重要事项排在待办前面。窗口置顶仍由顶部图钉控制。
-- **一键延期**　右键选择 +1 小时、+3 小时、+1 天或自定义。按原截止时间和当前时间中较晚者计算，仅延期本次。
+- **任务置顶**　右键选择「更多操作 → 置顶任务」，重要事项排在待办前面。窗口置顶仍由顶部图钉控制。
+- **一键延期**　右键打开「截止与延期」，选择延期 1 小时、3 小时、1 天或自定义时长。按原截止时间和当前时间中较晚者计算，仅延期本次。
 - **重复任务**　每日、每周、每月自动续建。月底遇到较短月份会取月末，之后回到原日期。编辑最新一项可停止重复。
 - **本机备份**　每天自动保存任务、备注和草稿，保留近 30 个自然日。在“备份与恢复”中预览、补入或整份恢复。整份恢复前会先存档。
 
 ### 日常使用
 
 - **安排工作**　置顶和普通待办分别按期限排序，逾期优先。切换到今日安排，可查看当天记录或截止的任务。
-- **调整顺序**　拖动六点手柄、右键选择上移或下移，或按 `Alt + ↑ / ↓`。只在置顶状态与截止时间相同的待办之间移动，无期限任务单独成组。
+- **调整顺序**　拖动六点手柄、右键在「更多操作」中选择上移或下移，或按 `Alt + ↑ / ↓`。只在置顶状态与截止时间相同的待办之间移动，无期限任务单独成组。
 - **记录进展**　按日保存备注和快捷输入草稿。已完成任务可按日期回看，误操作后可撤销。
 - **查找和汇总**　`Ctrl + F` 打开检索。周报汇总所选周的任务和备注，支持复制与导出。
 - **备份与恢复**　左上角展开侧栏，可导出 JSON。导入 JSON 时会跳过已有记录的日期。
@@ -93,6 +101,7 @@ python tests/test_planning.py
 python tests/test_tracking.py
 python tests/test_tags.py
 python tests/test_flow.py
+python tests/test_menu.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 
@@ -122,6 +131,14 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
 
+### Compact task menu in 1.7.5
+
+Right-click a task or click **•••**. A standard open task has seven top-level actions. Hover over or click **截止与延期** for deadlines and postponements. Choose **更多操作** for tags, pinning, ordering, copying and deletion. In narrow windows, use **返回** to go back.
+
+Navigate with ↑ and ↓. Press → to enter a submenu and ← or Esc to return. Quick entry uses a single thin border on click and a distinct keyboard focus indicator when using Tab.
+
+[View the menu](docs/menu.png)
+
 ### Task list colors in 1.7.4
 
 The list and sidebar have a solid white background. Blue marks all open tasks, teal the selected day, amber follow-ups and green completed tasks. Overdue items retain their red text label. Record dates are tinted by weekday. Hover over a date for the full date and weekday. Colors do not affect sorting.
@@ -141,7 +158,7 @@ Open **处理时间线** to see saved activity in chronological order. Jump to t
 ### Color tags in 1.7.1
 
 - Click **标签** in quick entry or select multiple tags in task details. Presets include urgent, important, hazards, residential services, and general. Press Enter to add a custom tag of up to 20 characters.
-- Tags appear beside each title. Click them or right-click the task and select **编辑标签** to edit. A plus count indicates more than three tags.
+- Tags appear beside each title. Click them or right-click the task and select **更多操作 → 编辑标签** to edit. A plus count indicates more than three tags.
 - Combine a tag with category and deadline filters. Tags preserve task ordering and carry over to the next occurrence of recurring tasks.
 
 ### Categories and follow-ups in 1.7.0
@@ -157,15 +174,15 @@ Open **处理时间线** to see saved activity in chronological order. Jump to t
 ### Reminders and recurring tasks
 
 - **Reminders** — Choose a reminder at the deadline, 30 minutes or an hour before it, or set a custom lead time in minutes. Click the bell to review reminders. Desktop alerts work while the app is open or minimized. When you reopen it, missed reminders appear for unfinished tasks.
-- **Pinning** — Right-click a task to keep it at the top of the list. The pin in the top toolbar keeps the entire window above other windows.
-- **Postponing** — Right-click to postpone a task by one hour, three hours, one day, or a custom interval. The interval starts at the original deadline or the current time, whichever is later. Only the current occurrence changes.
+- **Pinning** — Choose **更多操作 → 置顶任务** to keep a task at the top of the list. The pin in the top toolbar keeps the entire window above other windows.
+- **Postponing** — Choose **截止与延期** to postpone a task by one hour, three hours, one day, or a custom interval. The interval starts at the original deadline or the current time, whichever is later. Only the current occurrence changes.
 - **Recurring tasks** — Repeat daily, weekly, or monthly. A task scheduled for the 31st falls on the last day of shorter months and returns to the 31st when possible. To stop a series, edit its latest occurrence and choose **不重复**.
 - **Automatic backups** — Local backups include tasks, notes, and drafts for the last 30 calendar days. Open **备份与恢复** to preview a backup, fill in missing days, or restore a full snapshot. The app saves a copy of your current records before a full restore.
 
 ### Everyday use
 
 - **Plan your day** — Pinned and unpinned tasks are sorted separately by deadline, with overdue tasks first in each group. **今日安排** shows open tasks recorded today or due today.
-- **Reorder tasks** — Drag the six-dot handle, right-click and choose **上移** or **下移**, or press `Alt + ↑` or `Alt + ↓`. Tasks must share the same pin status and deadline. Tasks without deadlines form a separate group.
+- **Reorder tasks** — Drag the six-dot handle, open **更多操作** and choose **上移** or **下移**, or press `Alt + ↑` or `Alt + ↓`. Tasks must share the same pin status and deadline. Tasks without deadlines form a separate group.
 - **Track progress** — Daily notes and quick-entry drafts are saved by date. Browse completed tasks by day, or use **撤销** to undo a recent action.
 - **Find and summarize** — Press `Ctrl + F` to search. Click **周报** to review, copy, or export a summary of the selected week.
 - **Transfer records** — Open **侧栏** at the top left, then **备份与恢复** to export or import a JSON file. Imports skip dates that already contain records.
@@ -205,6 +222,7 @@ python tests/test_planning.py
 python tests/test_tracking.py
 python tests/test_tags.py
 python tests/test_flow.py
+python tests/test_menu.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 

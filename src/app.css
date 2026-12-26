@@ -225,9 +225,6 @@ textarea::placeholder {
   color: #82918a;
   font-size: 14px;
 }
-section:focus-within {
-  border-color: #becff3;
-}
 dialog {
   border: none;
   border-radius: 18px;
@@ -422,9 +419,7 @@ section:first-of-type {
   border-radius: 10px;
   padding: 4px 5px 4px 12px;
 }
-.quick:focus-within {
-  border-color: #97b2ef;
-}
+
 .quick input {
   font-size: 14px;
 }
@@ -828,7 +823,6 @@ section {
 .quick input {
   min-height: 32px;
 }
-.quick:focus-within,
 .search:focus-within,
 #body .field:focus {
   box-shadow: 0 0 0 3px #376ce61d;
@@ -1184,8 +1178,19 @@ section {
   background: #f5f8ff;
   padding: 6px 7px 6px 14px;
 }
-.board .quick:focus-within {
+.board .quick:not(.invalid):focus-within {
+  border-color: #a9b8be;
   background: #fff;
+  box-shadow: none;
+}
+#quick #text:focus {
+  outline: none;
+  box-shadow: none;
+  caret-color: #006c78;
+}
+.keyFocus #quick:not(.invalid):has(#text:focus) {
+  border-color: #127982;
+  box-shadow: 0 0 0 1px #127982;
 }
 #text {
   font-size: 15px;
@@ -1693,50 +1698,112 @@ header #menu[aria-expanded='true'] {
     min-height: 62px;
   }
 }
-#taskMenu {
+/* Menus share one focus surface. Only keyboard navigation highlights the initial item. */
+#taskMenu,
+#taskMenu .fly {
   position: fixed;
   z-index: 50;
-  width: 190px;
-  padding: 5px;
-  background: #fff;
-  border: 1px solid #d8e4de;
-  border-radius: 12px;
-  box-shadow:
-    0 8px 30px #15372b26,
-    0 2px 5px #173a3310;
+  width: 198px;
+  max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: white;
+  color: #243548;
+  border: 1px solid #e0e5eb;
+  border-radius: 13px;
+  box-shadow:
+    0 10px 32px #17273f12,
+    0 2px 7px #17273f09;
+}
+#taskMenu {
+  --fly-width: 178px;
+}
+#taskMenu .fly {
+  width: var(--fly-width);
+}
+#taskMenu.nested > :not(.fly) {
+  display: none;
+}
+#taskMenu.nested .fly {
+  position: static;
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
 }
 #taskMenu button {
+  display: flex;
   width: 100%;
   justify-content: flex-start;
   gap: 11px;
-  padding: 9px 12px;
-  font-size: 14px;
+  padding: 7px 11px;
+  height: 35px;
   line-height: 20px;
+  font-size: 14px;
+  border-radius: 7px;
+  outline: none;
 }
 #taskMenu button svg {
-  width: 17px;
-  height: 17px;
-  color: #5066a1;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.7;
+  color: #677990;
 }
-#taskMenu button:hover,
-#taskMenu button:focus-visible {
-  background: #ebf2ff;
-  color: #2553a3;
-  outline: none;
+#taskMenu [data-group='extra'] svg:first-child {
+  stroke-width: 3.5;
+}
+#taskMenu button svg.arrow {
+  margin-left: auto;
+  width: 15px;
+  height: 15px;
+  color: #8190a3;
+}
+#taskMenu button:enabled:is(:hover, [aria-expanded='true']),
+.keyFocus #taskMenu button:focus-visible {
+  background: #eaf5f6;
+  color: #075e6d;
+}
+#taskMenu button:is(:hover, [aria-expanded='true']) svg,
+.keyFocus #taskMenu button:focus-visible svg {
+  color: inherit;
 }
 #taskMenu hr {
   border: none;
-  border-top: 1px solid #e6ede8;
-  margin: 4px 7px;
+  border-top: 1px solid #e9eef2;
+  margin: 5px 9px;
 }
 #taskMenu .remove,
 #taskMenu .remove svg {
-  color: #ac392b;
+  color: #b33736;
 }
-#taskMenu .remove:is(:hover, :focus-visible) {
-  background: #fff0ed;
+#taskMenu .remove:enabled:hover,
+.keyFocus #taskMenu .remove:focus-visible {
+  color: #a82d2d;
+  background: #fff0f0;
+}
+#taskMenu small {
+  margin-left: auto;
+  font-size: 11px;
+  color: #697a88;
+}
+#taskMenu button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  background: none;
+}
+#taskMenu .delays {
+  display: block;
+  margin: 0;
+}
+#taskMenu .delays button {
+  font-variant-numeric: tabular-nums;
+  padding-left: 38px;
+}
+.entry.menuOpen .more {
+  outline: none;
 }
 #all .entry.menuOpen,
 #finished .entry.menuOpen {
@@ -2051,17 +2118,6 @@ header button,
 #all .entry.drop-after {
   box-shadow: inset 0 -3px #2c61c7;
 }
-#taskMenu small {
-  margin-left: auto;
-  font-size: 12px;
-  color: inherit;
-  opacity: 0.76;
-}
-#taskMenu button:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-  background: none;
-}
 @media (max-width: 520px) {
   #all .entry {
     gap: 1px;
@@ -2189,8 +2245,7 @@ header button,
   gap: 6px;
   margin: 6px 0 10px;
 }
-.delays button,
-#taskMenu .delays button {
+#body .delays button {
   background: #ecf5ef;
   color: #19634e;
   flex: 1;
@@ -2198,26 +2253,8 @@ header button,
   padding: 6px;
   justify-content: center;
 }
-.delays button:hover,
-#taskMenu .delays button:hover {
+#body .delays button:hover {
   background: #dcece1;
-}
-#taskMenu {
-  width: 224px;
-}
-#taskMenu > button {
-  min-height: 32px;
-  padding: 7px 12px;
-}
-#taskMenu .delays {
-  margin: 4px;
-  gap: 4px;
-}
-#taskMenu .delays button {
-  padding: 4px;
-  font-size: 12px;
-  min-height: 30px;
-  width: auto;
 }
 #body .choice.alertItem {
   align-items: flex-start;
@@ -2802,13 +2839,6 @@ dialog:has(#trailPanel:not([hidden])) {
     height: 29px;
   }
 }
-#taskMenu > button {
-  min-height: 30px;
-  padding-block: 6px;
-}
-#taskMenu hr {
-  margin: 3px 6px;
-}
 #body:has(.editorTabs) {
   max-height: calc(100vh - 217px);
   padding: 2px 5px 2px 2px;
@@ -3077,9 +3107,6 @@ dialog:has(#trailPanel:not([hidden])) {
 }
 #quickTags.selectedTags {
   box-shadow: inset 0 0 0 1px #75b092;
-}
-#taskMenu > button {
-  padding-block: 5px;
 }
 @media (max-width: 660px) {
   .taskTitle {

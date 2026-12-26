@@ -18,6 +18,8 @@ def check(page):
         return page.locator('#all .entry').filter(has_text=text).first
     def menu(text, op):
         row(text).locator('.label').click(button='right')
+        if op=='pin':click('[data-group=extra]')
+        if op=='delay':click('[data-group=date]')
         click('[data-op="'+op+'"]')
     def task(text):
         return page.evaluate("(text)=>tasks.find(t=>t.text===text)",text)
@@ -47,6 +49,7 @@ def check(page):
     page.reload()
     assert page.evaluate('sent.length')==0
     row('提交月报').locator('.more').click()
+    click('[data-group=date]')
     click('#taskMenu .delays button:nth-child(2)')
     assert task('提交月报')['due']=='2026-01-31T13:00'
     assert task('提交月报')['repeat']['time']=='10:00'

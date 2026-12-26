@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id),
   modal = $('modal'),
   body = $('body');
 const paths = {
+  branch: 'M3 3h7v6H3zM14 15h7v6h-7zM6.5 9v9H14M10 6h7.5v9',
+  dots: 'M5 12h.2M12 12h.2M19 12h.2',
   calendar: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2',
   inbox: 'M3 13l4-9h10l4 9v7H3zM3 13h5l2 3h4l2-3h5',
   tag: 'M3 4h9l9 9-8 8-10-10zM8 8h.1',
@@ -512,10 +514,24 @@ function toggleDone() {
   $('expand').title = openDone ? '收起已完成任务' : '展开已完成任务';
 }
 $('summary').onclick = filterPanel;
+// Text inputs match :focus-visible even after a mouse click.
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (
+      ['Tab', 'F10', 'ContextMenu'].includes(e.key) ||
+      (e.key.startsWith('Arrow') && e.target.closest('#taskMenu, .more'))
+    )
+      document.body.classList.add('keyFocus');
+  },
+  true,
+);
+document.addEventListener('pointerdown', () => document.body.classList.remove('keyFocus'), true);
 const taskMenu = $('taskMenu');
 let menuRow = null;
 function closeTaskMenu(restore = false) {
   if (!menuRow) return;
+  collapsePanel();
   const trigger = menuRow.querySelector('.more');
   menuRow.classList.remove('menuOpen');
   menuRow = null;
@@ -542,13 +558,113 @@ function confirmRemove(t) {
   action('确认删除', () => removeTask(t), true).classList.add('removeConfirm');
   cancel.focus();
 }
+// Keep the flyout inside the menu for pointer, scroll and keyboard events.
+let activePanel = null,
+  menuTimer;
+const menuButtons = (panel) =>
+  [...panel.querySelectorAll('button:enabled')].filter(
+    (b) => b.closest('[role="menu"]') === panel && !b.hidden,
+  );
+function collapsePanel(restore = false) {
+  clearTimeout(menuTimer);
+  if (!activePanel) return;
+  const { panel, trigger } = activePanel;
+  activePanel = null;
+  panel.hidden = true;
+  trigger.setAttribute('aria-expanded', 'false');
+  taskMenu.classList.remove('nested');
+  if (restore) trigger.focus({ preventScroll: true });
+}
+function placeMenu(x, y) {
+  const gap = 8;
+  const w = taskMenu.offsetWidth,
+    h = taskMenu.offsetHeight;
+  const reserve = parseFloat(getComputedStyle(taskMenu).getPropertyValue('--fly-width')) + 6;
+  const last = innerWidth - gap - w;
+  const compact = last - gap < reserve;
+  taskMenu.classList.toggle('compact', compact);
+  // Reserve space for the second level before the user moves the pointer.
+  let left = Math.max(gap, Math.min(x, last));
+  if (!compact && left < gap + reserve && left > last - reserve)
+    left = left < last / 2 ? last - reserve : gap + reserve;
+  taskMenu.style.left = left + 'px';
+  taskMenu.style.top =
+    Math.max(
+      gap,
+      Math.min(innerHeight - h - gap, y + h + gap > innerHeight && y >= h + gap ? y - h : y),
+    ) + 'px';
+}
+function subMenu(id, icon, label) {
+  const trigger = add(taskMenu, 'button', label);
+  trigger.tabIndex = -1;
+  trigger.dataset.group = id;
+  trigger.setAttribute('role', 'menuitem');
+  trigger.setAttribute('aria-haspopup', 'menu');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.prepend(svg(icon));
+  const arrow = svg('right');
+  arrow.classList.add('arrow');
+  trigger.append(arrow);
+  const panel = add(taskMenu, 'div', '');
+  panel.className = 'fly';
+  panel.id = 'task-' + id;
+  panel.setAttribute('role', 'menu');
+  panel.setAttribute('aria-label', label);
+  trigger.setAttribute('aria-controls', panel.id);
+  panel.hidden = true;
+  const back = add(panel, 'button', '返回', () => collapsePanel(true));
+  back.prepend(svg('left'));
+  back.className = 'back';
+  back.tabIndex = -1;
+  back.setAttribute('role', 'menuitem');
+  panel.onpointerenter = () => clearTimeout(menuTimer);
+  function expand(keyboard) {
+    clearTimeout(menuTimer);
+    if (!trigger.isConnected) return;
+    if (activePanel?.panel !== panel) {
+      collapsePanel();
+      const compact = taskMenu.classList.contains('compact');
+      const root = taskMenu.getBoundingClientRect();
+      const rect = trigger.getBoundingClientRect();
+      activePanel = { trigger, panel };
+      trigger.setAttribute('aria-expanded', 'true');
+      back.hidden = !compact;
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      if (compact) {
+        taskMenu.classList.add('nested');
+        taskMenu.scrollTop = 0;
+      } else {
+        const x =
+          root.right + 6 + panel.offsetWidth <= innerWidth - 8
+            ? root.right + 6
+            : root.left - 6 - panel.offsetWidth;
+        panel.style.left = x + 'px';
+        panel.style.top =
+          Math.max(8, Math.min(rect.top - 7, innerHeight - panel.offsetHeight - 8)) + 'px';
+      }
+    }
+    if (keyboard || taskMenu.classList.contains('compact'))
+      panel.querySelector('button:enabled:not(.back)').focus({ preventScroll: true });
+    else trigger.focus({ preventScroll: true });
+  }
+  trigger.onclick = (e) => expand(e.detail === 0);
+  trigger.onpointerenter = (e) => {
+    clearTimeout(menuTimer);
+    if (e.pointerType === 'mouse' && !taskMenu.classList.contains('compact'))
+      menuTimer = setTimeout(() => expand(false), 140);
+  };
+  trigger.onpointerleave = () => clearTimeout(menuTimer);
+  return panel;
+}
+
 function openTaskMenu(r, t, x, y) {
   closeTaskMenu();
   menuRow = r;
   r.classList.add('menuOpen');
   r.querySelector('.more').setAttribute('aria-expanded', 'true');
-  function item(id, icon, label, fn) {
-    const b = add(taskMenu, 'button', label, () => {
+  function item(parent, id, icon, label, fn) {
+    const b = add(parent, 'button', label, () => {
       closeTaskMenu(true);
       fn();
     });
@@ -556,16 +672,22 @@ function openTaskMenu(r, t, x, y) {
     b.tabIndex = -1;
     b.dataset.op = id;
     b.prepend(svg(icon));
+    if (parent === taskMenu) {
+      b.onpointerenter = () => {
+        clearTimeout(menuTimer);
+        if (activePanel) menuTimer = setTimeout(() => collapsePanel(true), 220);
+      };
+      b.onpointerleave = () => clearTimeout(menuTimer);
+    }
     return b;
   }
-  item('edit', 'pen', '修改任务', () => edit(t));
-  item('flow', 'loop', '子任务流程', () => edit(t, false, false, 'flow'));
-  item('tags', 'tag', '编辑标签', () => editTags(t));
-  item('history', 'history', '记录进展 / 时间线', () => edit(t, false, false, true));
-  if (!t.done && !t.steps?.length)
-    item('follow', 'follow', t.following ? '转回待处理' : '转为跟进中', () => toggleFollow(t));
-  item('due', 'clock', t.due ? '修改截止时间' : '设置截止时间', () => deadline(t));
+  item(taskMenu, 'edit', 'pen', '修改任务', () => edit(t));
+  item(taskMenu, 'flow', 'branch', '子任务流程', () => edit(t, false, false, 'flow'));
+  item(taskMenu, 'history', 'history', '记录进展', () => edit(t, false, false, true)).title =
+    '记录进展 / 处理时间线';
+  add(taskMenu, 'hr', '');
   item(
+    taskMenu,
     'toggle',
     t.done ? 'loop' : 'check',
     t.steps?.length
@@ -574,17 +696,32 @@ function openTaskMenu(r, t, x, y) {
         : '推进当前步骤'
       : t.done
         ? '恢复为待办'
-        : '标记为已完成',
+        : '标记完成',
     () => r.querySelector('.check').click(),
   );
+  if (!t.done && !t.steps?.length)
+    item(taskMenu, 'follow', 'follow', t.following ? '转回待处理' : '转为跟进中', () =>
+      toggleFollow(t),
+    );
+  const dates = t.done ? taskMenu : subMenu('date', 'clock', '截止与延期');
+  item(dates, 'due', 'clock', t.due ? '修改截止时间' : '设置截止时间', () => deadline(t));
   if (!t.done) {
+    add(dates, 'hr', '');
+    delayChoices(dates, t, true);
+    item(dates, 'delay', 'delay', '自定义延期', () => delayDialog(t));
+  }
+  add(taskMenu, 'hr', '');
+  const extra = subMenu('extra', 'dots', '更多操作');
+  item(extra, 'tags', 'tag', '编辑标签', () => editTags(t));
+  if (!t.done) {
+    item(extra, 'pin', 'pin', t.pinned ? '取消任务置顶' : '置顶任务', () => changePin(t));
     const peers = tiedTasks(t),
       pos = positionOf(peers, t);
     for (const [id, label, step, key] of [
       ['up', '上移', -1, '↑'],
       ['down', '下移', 1, '↓'],
     ]) {
-      const button = item(id, id, label, () => stepTask(t, step));
+      const button = item(extra, id, id, label, () => stepTask(t, step));
       add(button, 'small', 'Alt + ' + key);
       button.disabled = !peers[pos + step];
       button.title = button.disabled
@@ -596,12 +733,7 @@ function openTaskMenu(r, t, x, y) {
         : '同一优先级内调整顺序';
     }
   }
-  if (!t.done) {
-    item('pin', 'pin', t.pinned ? '取消任务置顶' : '置顶任务', () => changePin(t));
-    item('delay', 'delay', '自定义延期', () => delayDialog(t));
-    delayChoices(taskMenu, t, true);
-  }
-  item('copy', 'copy', '复制任务内容', async () => {
+  item(extra, 'copy', 'copy', '复制任务内容', async () => {
     try {
       await navigator.clipboard.writeText(t.text);
       note('任务内容已复制');
@@ -609,13 +741,12 @@ function openTaskMenu(r, t, x, y) {
       fail('无法复制，请打开任务后手动复制。');
     }
   });
-  add(taskMenu, 'hr', '');
-  item('delete', 'trash', '删除任务', () => confirmRemove(t)).className = 'remove';
+  add(extra, 'hr', '');
+  item(extra, 'delete', 'trash', '删除任务', () => confirmRemove(t)).className = 'remove';
+
   taskMenu.hidden = false;
-  const w = taskMenu.offsetWidth,
-    h = taskMenu.offsetHeight;
-  taskMenu.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
-  taskMenu.style.top = Math.max(8, y + h + 8 > innerHeight ? y - h : y) + 'px';
+  taskMenu.scrollTop = 0;
+  placeMenu(x, y);
   taskMenu.firstElementChild.focus({ preventScroll: true });
 }
 document.addEventListener(
@@ -633,7 +764,10 @@ document.addEventListener(
 document.addEventListener(
   'scroll',
   (e) => {
-    if (e.target !== taskMenu) closeTaskMenu();
+    if (!menuRow) return;
+    if (!taskMenu.contains(e.target)) closeTaskMenu();
+    else if (e.target === taskMenu && activePanel && !taskMenu.classList.contains('compact'))
+      collapsePanel(true);
   },
   true,
 );
@@ -641,17 +775,31 @@ window.addEventListener('resize', () => closeTaskMenu());
 window.addEventListener('blur', () => closeTaskMenu());
 taskMenu.oncontextmenu = (e) => e.preventDefault();
 taskMenu.onkeydown = (e) => {
-  const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Escape', 'Tab'];
-  if (!keys.includes(e.key)) return;
+  if (
+    !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape', 'Tab'].includes(
+      e.key,
+    )
+  )
+    return;
   e.preventDefault();
   e.stopPropagation();
-  if (e.key === 'Escape' || e.key === 'Tab') {
-    closeTaskMenu(true);
+  clearTimeout(menuTimer);
+  const focused = document.activeElement;
+  const panel = focused.closest('[role="menu"]') || taskMenu;
+  if (e.key === 'Tab') return closeTaskMenu(true);
+  if (e.key === 'Escape' || e.key === 'ArrowLeft') {
+    if (activePanel) collapsePanel(true);
+    else if (e.key === 'Escape') closeTaskMenu(true);
     return;
   }
-  const buttons = [...taskMenu.querySelectorAll('button:not(:disabled)')],
+  if (e.key === 'ArrowRight') {
+    if (focused.dataset.group) focused.click();
+    return;
+  }
+  if (panel === taskMenu) collapsePanel();
+  const buttons = menuButtons(panel),
     n = buttons.length,
-    i = buttons.indexOf(document.activeElement);
+    i = buttons.indexOf(focused);
   buttons[
     e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n
   ].focus();
@@ -920,7 +1068,7 @@ function row(parent, t, all, canMove) {
       e.preventDefault();
       e.stopPropagation();
       more.click();
-      if (e.key === 'ArrowUp') taskMenu.lastElementChild.focus({ preventScroll: true });
+      if (e.key === 'ArrowUp') menuButtons(taskMenu).at(-1).focus({ preventScroll: true });
       return;
     }
     if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
