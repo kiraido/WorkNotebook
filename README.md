@@ -20,6 +20,10 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
+### 1.7.4 · 清单配色
+
+清单和侧栏使用纯白背景。蓝色、湖青色、琥珀色和绿色分别标记全部待办、当日安排、跟进中和已完成。逾期任务保留红色文字提示。记录日期按星期配色，悬停可查看完整日期和星期。颜色不影响排序。
+
 ### 1.7.3 · 直接编辑流程图与查看时间线
 
 右键任务，选择「子任务流程」。从左到右，方框是自己要做的事，箭头上方写等谁，下方写等什么。无需等待时留空即可。子任务只在这项任务里显示。
@@ -117,6 +121,10 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 3. Type a task and press **Enter**. To add a deadline first, click **截止时间** and enter a number of hours or days, or pick a date and time.
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
+
+### Task list colors in 1.7.4
+
+The list and sidebar have a solid white background. Blue marks all open tasks, teal the selected day, amber follow-ups and green completed tasks. Overdue items retain their red text label. Record dates are tinted by weekday. Hover over a date for the full date and weekday. Colors do not affect sorting.
 
 ### Interactive workflow and timeline in 1.7.3
 

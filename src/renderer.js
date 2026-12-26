@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id),
   modal = $('modal'),
   body = $('body');
 const paths = {
+  calendar: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2',
+  inbox: 'M3 13l4-9h10l4 9v7H3zM3 13h5l2 3h4l2-3h5',
   tag: 'M3 4h9l9 9-8 8-10-10zM8 8h.1',
   history: 'M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v6l4 2',
   follow: 'M6 3h12M6 21h12M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4',
@@ -873,7 +875,8 @@ function row(parent, t, all, canMove) {
         locate(t.s, t.i);
       });
       tag.className = 'source';
-      tag.title = '查看记录日 ' + t.s;
+      tag.dataset.weekday = dt(t.s).getDay();
+      tag.title = '查看记录日 ' + t.s + ' · ' + wd(t.s);
     }
     const [text, style] = dueLabel(t),
       e = add(r, 'button', text, () => deadline(t));
