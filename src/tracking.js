@@ -4,7 +4,9 @@ const categories = () =>
   [...new Set(tasks.map((t) => t.category).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, 'zh-CN'),
   );
-const categoryMatches = (t) => categoryScope === null || (t.category || '') === categoryScope;
+const categoryMatches = (t) =>
+  (categoryScope === null || (t.category || '') === categoryScope) &&
+  (tagScope === null || (tagScope ? t.tags?.includes(tagScope) : !t.tags?.length));
 const sameMode = (t) =>
   !t.done && (mode === 'all' || (mode === 'follow' ? !!t.following : onDay(t)));
 function setCategory(name) {
@@ -15,6 +17,7 @@ function setCategory(name) {
 }
 function filterPanel() {
   show('筛选任务');
+  tagFilters();
   add(body, 'small', '分类').className = 'filterLabel';
   const chips = add(body, 'div', '');
   chips.className = 'categoryChips';
@@ -46,8 +49,9 @@ function filterPanel() {
   action('清除筛选', () => {
     modal.close();
     filter = 0;
+    tagScope = null;
     setCategory(null);
-    note('已显示全部分类和期限');
+    note('已清除全部筛选');
   });
 }
 function categoryTag(name) {

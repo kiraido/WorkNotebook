@@ -12,7 +12,11 @@ function snapshot() {
     try {
       const value = JSON.parse(localStorage.getItem(name));
       if (typeof value?.text === 'string' && validDue(value.due))
-        drafts[s] = { text: value.text, due: value.due };
+        drafts[s] = {
+          text: value.text,
+          due: value.due,
+          tags: Trail.validTags(value.tags) ? value.tags : undefined,
+        };
     } catch {
       /* An unreadable draft must not block task backups. */
     }
@@ -104,7 +108,14 @@ function previewRestore(raw, local = false) {
     for (const [s, v] of drafts) {
       try {
         if (!localStorage.getItem(draftKey(s)))
-          localStorage.setItem(draftKey(s), JSON.stringify({ text: v.text, due: v.due }));
+          localStorage.setItem(
+            draftKey(s),
+            JSON.stringify({
+              text: v.text,
+              due: v.due,
+              tags: Trail.validTags(v.tags) ? v.tags : undefined,
+            }),
+          );
       } catch {
         missed++;
       }

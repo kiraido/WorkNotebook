@@ -180,12 +180,12 @@ let draftFailed = false;
 function saveDraft() {
   const text = $('text').value;
   try {
-    if (text || quickDue)
-      localStorage.setItem(draftKey(day), JSON.stringify({ text, due: quickDue }));
+    if (text || quickDue || quickTags.length)
+      localStorage.setItem(draftKey(day), JSON.stringify({ text, due: quickDue, tags: quickTags }));
     else localStorage.removeItem(draftKey(day));
     queueBackup();
     draftFailed = false;
-    if (text || quickDue) {
+    if (text || quickDue || quickTags.length) {
       setSaveStatus('草稿已保存');
       $('state').classList.add('draft');
     } else {
@@ -211,6 +211,8 @@ function loadDraft() {
   const found = saved && typeof saved.text === 'string' && validDue(saved.due);
   $('text').value = found ? saved.text : '';
   quickDue = found ? saved.due : '';
+  quickTags = found && Trail.validTags(saved.tags) ? saved.tags || [] : [];
+  drawQuickTags();
   $('quick').classList.remove('invalid');
   if (found) setSaveStatus('草稿已保存');
   $('state').classList.toggle('draft', Boolean(found));
@@ -220,6 +222,8 @@ function loadDraft() {
 function clearDraft() {
   $('text').value = '';
   quickDue = '';
+  quickTags = [];
+  drawQuickTags();
   drawQuick();
   $('state').classList.remove('draft');
   $('quick').classList.remove('invalid');

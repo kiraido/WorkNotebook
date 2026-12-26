@@ -7,13 +7,14 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"
     />
-    <title>工作笔记本 1.7.0</title>
+    <title>工作笔记本 1.7.1</title>
     <link rel="stylesheet" href="app.css" />
     <script defer src="schedule.js"></script>
     <script defer src="trail.js"></script>
     <script defer src="records.js"></script>
     <script defer src="services.js"></script>
     <script defer src="tracking.js"></script>
+    <script defer src="tags.js"></script>
     <script defer src="renderer.js"></script>
   </head>
   <body>
@@ -98,7 +99,8 @@
             class="grow"
             placeholder="输入任务，回车添加"
             autocomplete="off"
-          /><button type="button" id="deadline" data-i="clock">截止时间</button
+          /><button type="button" id="quickTags" title="添加标签" aria-haspopup="dialog"></button
+          ><button type="button" id="deadline" data-i="clock">截止时间</button
           ><button class="primary">＋ 添加</button>
         </form>
         <div class="row tabs">

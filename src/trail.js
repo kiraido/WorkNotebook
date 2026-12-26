@@ -3,8 +3,24 @@
 // Optional fields extend v2 records. A legacy task has no fabricated event time.
 const Trail = (() => {
   const stage = (task) => (task.done ? '已完成' : task.following ? '跟进中' : '待处理');
+  function validTags(tags) {
+    return (
+      tags === undefined ||
+      (Array.isArray(tags) &&
+        new Set(tags).size === tags.length &&
+        tags.every(
+          (s) =>
+            typeof s === 'string' &&
+            s.trim() === s &&
+            s.length > 0 &&
+            Array.from(s).length <= 20 &&
+            !/[\r\n]/.test(s),
+        ))
+    );
+  }
   function valid(task) {
     return (
+      validTags(task.tags) &&
       (task.following === undefined || typeof task.following === 'boolean') &&
       (task.category === undefined ||
         (typeof task.category === 'string' && task.category.length <= 32)) &&
@@ -25,6 +41,7 @@ const Trail = (() => {
   function fields(task) {
     return {
       category: task.category,
+      tags: task.tags?.slice(),
       following: task.following,
       memo: task.memo,
       history: task.history?.map(({ at, type, text }) => ({ at, type, text })),
@@ -42,6 +59,8 @@ const Trail = (() => {
       if (stage(prev) !== stage(item)) changes.push(stage(prev) + ' → ' + stage(item));
       if ((prev.category || '') !== (item.category || ''))
         changes.push('分类 · ' + (item.category || '未分类'));
+      if (JSON.stringify(prev.tags || []) !== JSON.stringify(item.tags || []))
+        changes.push('标签 · ' + (item.tags?.join('、') || '已清空'));
       if ((prev.memo || '') !== (item.memo || ''))
         changes.push(item.memo ? '更新任务备注' : '清空任务备注');
       if (prev.due !== item.due)
@@ -62,7 +81,10 @@ const Trail = (() => {
       addEvent(
         item,
         'created',
-        '创建任务 · ' + stage(item) + (item.category ? ' · ' + item.category : ''),
+        '创建任务 · ' +
+          stage(item) +
+          (item.category ? ' · ' + item.category : '') +
+          (item.tags?.length ? ' · ' + item.tags.join('、') : ''),
         at,
       );
     }
@@ -70,10 +92,17 @@ const Trail = (() => {
     return item;
   }
   function searchText(t) {
-    return [t.text, t.category, t.memo, stage(t), ...(t.history || []).map((e) => e.text)]
+    return [
+      t.text,
+      t.category,
+      ...(t.tags || []),
+      t.memo,
+      stage(t),
+      ...(t.history || []).map((e) => e.text),
+    ]
       .filter(Boolean)
       .join(' ');
   }
-  return { stage, valid, fields, addEvent, record, searchText };
+  return { stage, validTags, valid, fields, addEvent, record, searchText };
 })();
 if (typeof module !== 'undefined') module.exports = Trail;

@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id),
   modal = $('modal'),
   body = $('body');
 const paths = {
+  tag: 'M3 4h9l9 9-8 8-10-10zM8 8h.1',
   history: 'M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v6l4 2',
   follow: 'M6 3h12M6 21h12M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4',
   memo: 'M5 3h14v13l-5 5H5zM14 21v-5h5M8 8h8M8 12h4',
@@ -132,6 +133,7 @@ function locate(s, i) {
   const t = tasks.find((x) => x.s === s && x.i === i);
   if (t?.done && !categoryMatches(t)) {
     categoryScope = null;
+    tagScope = null;
     render();
   }
   if (t?.done && t.done === day) {
@@ -139,7 +141,10 @@ function locate(s, i) {
     toggleDone();
   }
   if (t && !t.done && (!inScope(t) || !included(t, filter))) {
-    if (!categoryMatches(t)) categoryScope = null;
+    if (!categoryMatches(t)) {
+      categoryScope = null;
+      tagScope = null;
+    }
     if (!sameMode(t)) mode = 'all';
     filter = 0;
     render();
@@ -253,6 +258,7 @@ function go(s, scope = 'day') {
   clearToast();
   mode = scope;
   categoryScope = null;
+  tagScope = null;
   filter = 0;
   $('all').scrollTop = 0;
   $('finished').scrollTop = 0;
@@ -550,6 +556,7 @@ function openTaskMenu(r, t, x, y) {
     return b;
   }
   item('edit', 'pen', '修改任务', () => edit(t));
+  item('tags', 'tag', '编辑标签', () => editTags(t));
   item('history', 'history', '记录进展 / 时间线', () => edit(t, false, false, true));
   if (!t.done)
     item('follow', 'follow', t.following ? '转回待处理' : '转为跟进中', () => toggleFollow(t));
@@ -789,8 +796,13 @@ function row(parent, t, all, canMove) {
   c.className = 'check' + (t.done ? ' done' : '');
   c.setAttribute('role', 'checkbox');
   c.setAttribute('aria-checked', !!t.done);
-  const b = add(r, 'button', t.text, () => edit(t));
-  b.className = 'label grow';
+  const info = add(r, 'div', '');
+  info.className = 'taskInfo grow';
+  const titleRow = add(info, 'div', '');
+  titleRow.className = 'taskTitle';
+  const b = add(titleRow, 'button', t.text, () => edit(t));
+  b.className = 'label';
+  inlineTags(titleRow, t);
   b.title = '点击编辑' + (t.due ? ' · 截止 ' + t.due.replace('T', ' ') : '');
   if (all && t.pinned) {
     r.classList.add('pinnedTask');
@@ -799,7 +811,7 @@ function row(parent, t, all, canMove) {
     mark.title = '取消任务置顶';
     mark.setAttribute('aria-label', mark.title);
     mark.append(svg('pin'));
-    r.insertBefore(mark, b);
+    r.insertBefore(mark, info);
   }
   if (
     t.category ||
@@ -808,7 +820,7 @@ function row(parent, t, all, canMove) {
     t.repeat ||
     (!t.done && t.remind !== undefined)
   ) {
-    const details = add(b, 'span', '');
+    const details = add(info, 'span', '');
     details.className = 'taskMeta';
     if (!t.done && t.following) add(details, 'span', '跟进中').className = 'followTag';
     if (t.category) details.append(categoryTag(t.category));
@@ -927,15 +939,16 @@ function render() {
         add(list, 'button', '还没有完成记录，点击补记', () => edit(null, true)).className = 'empty';
       } else {
         const b = add(list, 'button', '', () => {
-          if (filter || categoryScope !== null) {
+          if (filter || categoryScope !== null || tagScope !== null) {
             categoryScope = null;
+            tagScope = null;
             filter = 0;
             render();
             note('已清除筛选');
           } else edit(null, false, true);
         });
         b.className = 'empty';
-        const narrowed = filter || categoryScope !== null;
+        const narrowed = filter || categoryScope !== null || tagScope !== null;
         b.append(svg(narrowed ? 'search' : 'flag'));
         add(
           b,
@@ -969,6 +982,7 @@ function render() {
   $('memo').textContent = data[day]?.work ? '日备注 •' : '日备注';
   const late = scope.filter((t) => dueLabel(t)[1] === 'late').length;
   const activeFilter = [
+    tagScope === null ? '' : tagScope ? '#' + tagScope : '无标签',
     categoryScope === null ? '' : categoryScope || '未分类',
     filter ? filters[filter] : '',
   ]
@@ -977,7 +991,9 @@ function render() {
   const title = activeFilter || (late ? late + ' 项逾期 · 筛选' : '分类与筛选');
   $('summary').replaceChildren(svg('funnel'));
   add($('summary'), 'span', title);
-  $('summary').title = activeFilter ? title + ' · ' + shown.length + ' 项' : '按分类和期限筛选';
+  $('summary').title = activeFilter
+    ? title + ' · ' + shown.length + ' 项'
+    : '按标签、分类和期限筛选';
   $('summary').setAttribute('aria-label', $('summary').title);
   $('summary').classList.toggle('active', !!activeFilter);
   $('text').placeholder =
@@ -1245,6 +1261,7 @@ function edit(t = null, finished = false, quick = false, history = false) {
     a.classList.remove('invalid');
     feedback('');
   };
+  const labels = tagPicker(body, t ? t.tags || [] : quick ? quickTags : []);
   const profile = trackingEditor(t, finished, history);
   const picker = dates(initialDue);
   const options = taskOptions(t, s, picker);
@@ -1273,6 +1290,7 @@ function edit(t = null, finished = false, quick = false, history = false) {
       }
       if (
         profile.isHistory() &&
+        !labels.changed() &&
         !profile.changed() &&
         !options.changed() &&
         a.value === initial &&
@@ -1280,6 +1298,11 @@ function edit(t = null, finished = false, quick = false, history = false) {
       ) {
         fail('请填写一条进展，或调整任务状态后再保存。');
         profile.progress.focus();
+        return;
+      }
+      entry.tags = labels.value();
+      if (!entry.tags) {
+        profile.activate(false);
         return;
       }
       profile.apply(entry);
@@ -1347,6 +1370,7 @@ function edit(t = null, finished = false, quick = false, history = false) {
   }
   guardChanges(
     () =>
+      labels.changed() ||
       profile.changed() ||
       options.changed() ||
       a.value !== initial ||
@@ -1386,6 +1410,7 @@ $('quick').onsubmit = (e) => {
           text: a.value.trim(),
           due: quickDue,
           done: '',
+          tags: quickTags.slice(),
           category: categoryScope || '',
           following: mode === 'follow',
         }),
@@ -1579,7 +1604,7 @@ function tick() {
   if (now() !== lastDay) {
     const old = lastDay;
     lastDay = now();
-    if (day === old && !$('text').value && !quickDue) go(now(), mode);
+    if (day === old && !$('text').value && !quickDue && !quickTags.length) go(now(), mode);
     else {
       side();
       render();

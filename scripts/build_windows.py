@@ -18,7 +18,7 @@ ARCHIVE = f"electron-v{ELECTRON}-win32-x64.zip"
 URL = f"https://github.com/electron/electron/releases/download/v{ELECTRON}/{ARCHIVE}"
 CHECKSUM = "911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82"
 FILES = (
-    "tracking.js","trail.js","vault.js","schedule.js","services.js","reminder.html","reminder.js",
+    "tags.js", "tracking.js","trail.js","vault.js","schedule.js","services.js","reminder.html","reminder.js",
     "app.css", "main.js", "notebook.html", "notebook.ico", "notebook.svg",
     "package.json", "preload.js", "records.js", "renderer.js",
 )

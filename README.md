@@ -20,6 +20,12 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
+### 1.7.1 · 彩色标签
+
+- 快捷输入时点「标签」，或在任务详情中多选紧急、重要、隐患、家客、综合。自定义名称最多 20 个字符，回车添加。
+- 标签紧跟在任务名右侧，点标签或右键选择「编辑标签」可修改。超过三个时点开查看全部。
+- 筛选面板支持按标签、分类和期限组合查看。标签不改变排序，重复任务的下一期沿用已有标签。
+
 ### 1.7.0 · 分类与跟进
 
 - **任务分类**　在编辑窗口输入或选用分类。通过清单右侧的筛选按钮组合查看分类和期限。
@@ -67,6 +73,7 @@ python -m pip install playwright
 python tests/test_tasks.py
 python tests/test_planning.py
 python tests/test_tracking.py
+python tests/test_tags.py
 node --test tests/planning.test.js tests/trail.test.js
 ```
 
@@ -95,6 +102,12 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 3. Type a task and press **Enter**. To add a deadline first, click **截止时间** and enter a number of hours or days, or pick a date and time.
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
+
+### Color tags in 1.7.1
+
+- Click **标签** in quick entry or select multiple tags in task details. Presets include urgent, important, hazards, residential services, and general. Press Enter to add a custom tag of up to 20 characters.
+- Tags appear beside each title. Click them or right-click the task and select **编辑标签** to edit. A plus count indicates more than three tags.
+- Combine a tag with category and deadline filters. Tags preserve task ordering and carry over to the next occurrence of recurring tasks.
 
 ### Categories and follow-ups in 1.7.0
 
@@ -155,6 +168,7 @@ python -m pip install playwright
 python tests/test_tasks.py
 python tests/test_planning.py
 python tests/test_tracking.py
+python tests/test_tags.py
 node --test tests/planning.test.js tests/trail.test.js
 ```
 
