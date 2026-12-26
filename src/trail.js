@@ -2,6 +2,7 @@
 
 // Optional fields extend v2 records. A legacy task has no fabricated event time.
 const Trail = (() => {
+  const flow = typeof module === 'undefined' ? Flow : module.require('./flow');
   const stage = (task) => (task.done ? '已完成' : task.following ? '跟进中' : '待处理');
   function validTags(tags) {
     return (
@@ -20,6 +21,11 @@ const Trail = (() => {
   }
   function valid(task) {
     return (
+      (task.steps === undefined ||
+        (flow.valid(task.steps) &&
+          (!task.steps.length ||
+            (flow.inspect(task.steps).complete === !!task.done &&
+              !!flow.inspect(task.steps).wait === !!task.following)))) &&
       validTags(task.tags) &&
       (task.following === undefined || typeof task.following === 'boolean') &&
       (task.category === undefined ||
@@ -40,6 +46,7 @@ const Trail = (() => {
   }
   function fields(task) {
     return {
+      steps: task.steps ? flow.copy(task.steps) : undefined,
       category: task.category,
       tags: task.tags?.slice(),
       following: task.following,
@@ -87,6 +94,10 @@ const Trail = (() => {
           (item.tags?.length ? ' · ' + item.tags.join('、') : ''),
         at,
       );
+    }
+    if (prev?.steps?.length || item.steps?.length) {
+      const message = flow.transition(prev, item);
+      if (message) addEvent(item, 'change', message, at);
     }
     if (progress.trim()) addEvent(item, 'progress', progress.trim(), at);
     return item;

@@ -102,7 +102,7 @@ function renderTimeline(parent, t) {
     add(li, 'div', '旧版任务，未记录更早的处理过程。');
   }
 }
-function trackingEditor(t, finished, startTimeline) {
+function trackingEditor(t, finished, startTimeline, subject) {
   const initialStage = t
     ? Trail.stage(t)
     : finished
@@ -114,9 +114,11 @@ function trackingEditor(t, finished, startTimeline) {
   const tabs = add(body, 'div', '');
   tabs.className = 'editorTabs';
   const editButton = add(tabs, 'button', '任务详情', () => activate(false));
+  const flowButton = add(tabs, 'button', '子任务流程', () => activate('flow'));
+  flowButton.id = 'flowTab';
   const historyButton = add(tabs, 'button', '处理时间线', () => activate(true));
   historyButton.id = 'historyTab';
-  tabs.hidden = !t;
+  historyButton.hidden = !t;
   const fields = add(body, 'div', '');
   fields.className = 'trackingFields';
   const categoryLabel = add(fields, 'label', '任务分类');
@@ -158,12 +160,27 @@ function trackingEditor(t, finished, startTimeline) {
   progress.placeholder = '写下最新进展，保存时自动记录时间';
   progress.setAttribute('aria-label', '新增进展');
   if (t) renderTimeline(eventPanel, t);
-  let timeline = false;
-  function activate(on) {
-    timeline = on;
+  const workflow = createFlowPanel(t, stage, subject, initialStage);
+  workflow.hint.onclick = () => activate('flow');
+  fields.after(workflow.hint);
+  function syncHint() {
+    workflow.hint.hidden = showingFlow || timeline || (!stage.disabled && stage.value !== '跟进中');
+    if (!stage.disabled) workflow.hint.textContent = '设置等待的人、事件和下一步 ›';
+  }
+  stage.addEventListener('change', syncHint);
+  let timeline = false,
+    showingFlow = false;
+  function activate(view) {
+    timeline = view === true;
+    showingFlow = view === 'flow';
+    const details = !timeline && !showingFlow;
     for (const el of body.children) {
-      if (el === tabs || el === fields || el === eventPanel) continue;
-      if (on) {
+      if (el === tabs || el === eventPanel || el === workflow.panel) continue;
+      if (el === fields) {
+        el.hidden = showingFlow;
+        continue;
+      }
+      if (!details) {
         if (!el.hidden) {
           el.dataset.detailHidden = '1';
           el.hidden = true;
@@ -173,23 +190,30 @@ function trackingEditor(t, finished, startTimeline) {
         delete el.dataset.detailHidden;
       }
     }
-    eventPanel.hidden = !on;
-    tabs.classList.toggle('history', on);
-    editButton.setAttribute('aria-pressed', !on);
-    historyButton.setAttribute('aria-pressed', on);
-    $('actions').querySelector('button.primary').textContent = on
-      ? '保存进展'
-      : t
-        ? '保存修改'
-        : '添加任务';
-    $('title').textContent = on
-      ? '处理时间线'
-      : t
-        ? '编辑任务'
-        : finished
-          ? '补记已完成任务'
-          : '新增任务';
-    if (on) {
+    syncHint();
+    eventPanel.hidden = !timeline;
+    workflow.panel.hidden = !showingFlow;
+    modal.classList.toggle('flowDialog', showingFlow);
+    editButton.setAttribute('aria-pressed', details);
+    historyButton.setAttribute('aria-pressed', timeline);
+    flowButton.setAttribute('aria-pressed', showingFlow);
+    $('actions').querySelector('button.primary').textContent = showingFlow
+      ? '保存流程'
+      : timeline
+        ? '保存进展'
+        : t
+          ? '保存修改'
+          : '添加任务';
+    $('title').textContent = showingFlow
+      ? '子任务流程'
+      : timeline
+        ? '处理时间线'
+        : t
+          ? '编辑任务'
+          : finished
+            ? '补记已完成任务'
+            : '新增任务';
+    if (timeline) {
       if (!eventPanel.querySelector('.trailSubject')) {
         const title = add(eventPanel, 'b', t.text);
         title.className = 'trailSubject';
@@ -197,27 +221,41 @@ function trackingEditor(t, finished, startTimeline) {
       }
       progress.focus();
     }
+    if (showingFlow) workflow.open();
     body.scrollTop = 0;
   }
   function finish() {
     body.insertBefore(tabs, body.firstChild);
-    activate(!!startTimeline);
+    activate(startTimeline);
   }
   function apply(item) {
     item.category = category.value.trim();
     item.memo = memo.value;
     item.following = stage.value === '跟进中' || (stage.value === '已完成' && !!t?.following);
-    item.done =
-      stage.value === '已完成' ? t?.done || (finished || mode === 'day' ? day : now()) : '';
+    const completionDay = finished || mode === 'day' ? day : now();
+    item.done = stage.value === '已完成' ? t?.done || completionDay : '';
+    workflow.apply(item, completionDay);
     Trail.record(t, item, progress.value);
   }
   function changed() {
     return (
+      workflow.changed() ||
       stage.value !== initialStage ||
       category.value !== initialCategory ||
       memo.value !== (t?.memo || '') ||
       !!progress.value.trim()
     );
   }
-  return { apply, changed, finish, progress, memo, stage, activate, isHistory: () => timeline };
+  return {
+    apply,
+    changed,
+    finish,
+    progress,
+    memo,
+    stage,
+    activate,
+    isHistory: () => timeline,
+    isFlow: () => showingFlow,
+    prepare: workflow.applyForm,
+  };
 }

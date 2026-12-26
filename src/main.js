@@ -102,7 +102,15 @@ function checkSender(event) {
 }
 async function exportNotes(event, name, content) {
   checkSender(event);
-  if (
+  const png = typeof name === 'string' && /^任务流程-\d{4}-\d\d-\d\d\.png$/.test(name);
+  if (png) {
+    if (
+      !(content instanceof Uint8Array) ||
+      content.length > 32 * 1024 * 1024 ||
+      !Buffer.from(content.subarray(0, 8)).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
+    )
+      throw Error('Invalid flow image');
+  } else if (
     typeof name !== 'string' ||
     typeof content !== 'string' ||
     !/^(工作笔记本-\d{4}-\d\d-\d\d\.json|\d{4}-\d\d-\d\d周报\.txt)$/.test(name)
@@ -112,7 +120,12 @@ async function exportNotes(event, name, content) {
   const result = await dialog.showSaveDialog(win, {
     title: '保存到本机',
     defaultPath: name,
-    filters: [{ name: ext === 'json' ? '工作笔记本备份' : '周报文本', extensions: [ext] }],
+    filters: [
+      {
+        name: png ? '任务流程长图' : ext === 'json' ? '工作笔记本备份' : '周报文本',
+        extensions: [ext],
+      },
+    ],
   });
   if (result.canceled || !result.filePath) return { cancel: true };
   if (path.extname(result.filePath).toLowerCase() !== '.' + ext)

@@ -7,9 +7,11 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"
     />
-    <title>工作笔记本 1.7.1</title>
+    <title>工作笔记本 1.7.2</title>
     <link rel="stylesheet" href="app.css" />
     <script defer src="schedule.js"></script>
+    <script defer src="flow.js"></script>
+    <script defer src="flow-chart.js"></script>
     <script defer src="trail.js"></script>
     <script defer src="records.js"></script>
     <script defer src="services.js"></script>
@@ -106,8 +108,9 @@
         <div class="row tabs">
           <button id="every">全部待办<span id="n3"></span></button
           ><button id="focusDay"><span id="scope">今日安排</span><span id="n1"></span></button
-          ><button id="following">跟进中<span id="nFollow"></span></button><span class="grow"></span
-          ><button id="summary">筛选</button>
+          ><button id="following" title="查看等待他人处理及手动标记跟进中的任务">
+            跟进中<span id="nFollow"></span></button
+          ><span class="grow"></span><button id="summary">筛选</button>
         </div>
         <div class="list" aria-label="待完成任务" id="all"></div>
         <div class="doneBox">

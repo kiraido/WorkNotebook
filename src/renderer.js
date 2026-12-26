@@ -49,6 +49,7 @@ function clearToast() {
 }
 // Dialog changes are explicit. Pending edits can veto both Esc and a window close.
 function show(t) {
+  modal.classList.remove('flowDialog');
   closeTaskMenu();
   clearToast();
   closeGuard = null;
@@ -556,13 +557,23 @@ function openTaskMenu(r, t, x, y) {
     return b;
   }
   item('edit', 'pen', '修改任务', () => edit(t));
+  item('flow', 'loop', '子任务流程', () => edit(t, false, false, 'flow'));
   item('tags', 'tag', '编辑标签', () => editTags(t));
   item('history', 'history', '记录进展 / 时间线', () => edit(t, false, false, true));
-  if (!t.done)
+  if (!t.done && !t.steps?.length)
     item('follow', 'follow', t.following ? '转回待处理' : '转为跟进中', () => toggleFollow(t));
   item('due', 'clock', t.due ? '修改截止时间' : '设置截止时间', () => deadline(t));
-  item('toggle', t.done ? 'loop' : 'check', t.done ? '恢复为待办' : '标记为已完成', () =>
-    r.querySelector('.check').click(),
+  item(
+    'toggle',
+    t.done ? 'loop' : 'check',
+    t.steps?.length
+      ? t.done
+        ? '查看完成步骤'
+        : '推进当前步骤'
+      : t.done
+        ? '恢复为待办'
+        : '标记为已完成',
+    () => r.querySelector('.check').click(),
   );
   if (!t.done) {
     const peers = tiedTasks(t),
@@ -773,6 +784,15 @@ function row(parent, t, all, canMove) {
   r.dataset.i = t.i;
   if (all) wireMove(r, t, canMove);
   const c = add(r, 'button', '', () => {
+    if (t.steps?.length) {
+      edit(t, false, false, 'flow');
+      feedback(
+        t.done
+          ? '如需重新处理，可退回最后一步。'
+          : '请先完成当前步骤，全部完成后主任务会自动完成。',
+      );
+      return;
+    }
     const dest = mode === 'day' ? day : now();
     const old = data[t.s].items[t.i];
     if (
@@ -800,7 +820,9 @@ function row(parent, t, all, canMove) {
   info.className = 'taskInfo grow';
   const titleRow = add(info, 'div', '');
   titleRow.className = 'taskTitle';
-  const b = add(titleRow, 'button', t.text, () => edit(t));
+  const b = add(titleRow, 'button', t.text, () =>
+    edit(t, false, false, mode === 'follow' && t.steps?.length ? 'flow' : false),
+  );
   b.className = 'label';
   inlineTags(titleRow, t);
   b.title = '点击编辑' + (t.due ? ' · 截止 ' + t.due.replace('T', ' ') : '');
@@ -822,7 +844,11 @@ function row(parent, t, all, canMove) {
   ) {
     const details = add(info, 'span', '');
     details.className = 'taskMeta';
-    if (!t.done && t.following) add(details, 'span', '跟进中').className = 'followTag';
+    if (!t.done && t.following) {
+      const badge = add(details, 'button', '跟进中', () => edit(t, false, false, 'flow'));
+      badge.className = 'followTag';
+      badge.title = '打开子任务流程，确认对方进度';
+    }
     if (t.category) details.append(categoryTag(t.category));
     if (t.memo) {
       const badge = add(details, 'span', '');
@@ -1262,12 +1288,16 @@ function edit(t = null, finished = false, quick = false, history = false) {
     feedback('');
   };
   const labels = tagPicker(body, t ? t.tags || [] : quick ? quickTags : []);
-  const profile = trackingEditor(t, finished, history);
+  const profile = trackingEditor(t, finished, history, a);
   const picker = dates(initialDue);
   const options = taskOptions(t, s, picker);
   const submit = action(
     t ? '保存修改' : '添加任务',
     () => {
+      if (!profile.prepare()) {
+        profile.activate('flow');
+        return;
+      }
       if (!a.value.trim()) {
         profile.activate(false);
         a.classList.add('invalid');
@@ -1319,7 +1349,10 @@ function edit(t = null, finished = false, quick = false, history = false) {
         modal.close();
         if (quick) clearDraft();
         added(s, i, entry.done, !!t);
-        if (profile.progress.value.trim()) note('进展已保存到处理时间线');
+        if (profile.isFlow()) {
+          const result = Flow.hint(entry.steps || []);
+          note(entry.done ? '流程完成，主任务已完成' : result ? result.slice(0, 60) : '流程已保存');
+        } else if (profile.progress.value.trim()) note('进展已保存到处理时间线');
       }
     },
     true,
@@ -1330,7 +1363,8 @@ function edit(t = null, finished = false, quick = false, history = false) {
       submit.click();
     }
   };
-  action('插入时间', () => {
+  const insertButton = action('插入时间', () => {
+    if (profile.isFlow()) return;
     if (profile.isHistory()) {
       const p = profile.progress;
       p.focus();
@@ -1341,6 +1375,7 @@ function edit(t = null, finished = false, quick = false, history = false) {
     a.setRangeText(clock() + '  ', a.selectionStart, a.selectionStart, 'end');
     a.oninput();
   });
+  insertButton.className = 'detailOnly';
   action('取消', () => dismiss());
   if (t) {
     let armed = false;

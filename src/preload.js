@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('desktop', {
   alertTask: (title, detail) => ipcRenderer.invoke('task-alert', title, detail),
   onAlerts: (fn) => ipcRenderer.on('open-alerts', () => fn()),
   pin: (on) => ipcRenderer.invoke('pin', on),
+  saveFlow: (name, bytes) => ipcRenderer.invoke('export-notes', name, bytes),
   save: (name, data) => ipcRenderer.invoke('export-notes', name, data),
 });

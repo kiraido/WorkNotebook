@@ -20,6 +20,18 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
+### 1.7.2 · 子任务流程
+
+右键任务，选择「子任务流程」。从左到右，方框是自己要做的事，箭头上方写等谁，下方写等什么。无需等待时留空即可。子任务只在这项任务里显示。
+
+1. 填写步骤，点「加入流程」。也可以点「逐行添加」，每行写一步，在两步之间插入一行 `等待｜项目组｜审批通过`。
+2. 点「完成这一步」。遇到等待条件，主任务进入「跟进中」。得知结果后，点「确认条件已满足」开放下一步。程序不会自动查询对方进度。
+3. 点「保存流程」写入更改。最后一步完成后，主任务自动完成。误操作可用「退回上一步」。重复任务的新一期保留流程，进度从头开始。
+
+「导出长图」会把完整流程保存为 PNG，包含等待人和事件。分享前请核对内容。
+
+![虚构示例 · Sample workflow](docs/flow.png)
+
 ### 1.7.1 · 彩色标签
 
 - 快捷输入时点「标签」，或在任务详情中多选紧急、重要、隐患、家客、综合。自定义名称最多 20 个字符，回车添加。
@@ -29,7 +41,7 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 ### 1.7.0 · 分类与跟进
 
 - **任务分类**　在编辑窗口输入或选用分类。通过清单右侧的筛选按钮组合查看分类和期限。
-- **跟进中**　右键切换跟进状态。跟进中仍计入待办，也可单独查看。勾选后归入已完成，取消勾选可回到原状态。
+- **跟进中**　没有流程的任务可右键切换跟进状态。跟进中仍计入待办，也可单独查看。勾选后归入已完成，取消勾选可回到原状态。
 - **任务备注**　单独记录每项任务的联系人和要求。回看每日工作可使用“日备注”。
 - **处理时间线**　点击行尾的时间线图标追加进展。系统按操作时间记录状态、期限、分类等变更。旧任务保留原记录日期，从升级后开始记录变更。
 - **检索与周报**　支持搜索分类、任务备注和进展。周报汇总本周手动填写的进展，不自动带入任务备注正文。
@@ -74,7 +86,8 @@ python tests/test_tasks.py
 python tests/test_planning.py
 python tests/test_tracking.py
 python tests/test_tags.py
-node --test tests/planning.test.js tests/trail.test.js
+python tests/test_flow.py
+node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 
 在 Windows x64 上构建免安装包只需要 Python 3.10 以上。构建脚本会下载并校验固定版本的 Electron 官方运行环境。也可将本地官方 ZIP 路径作为首个参数传入。输出位于 `dist/`。
@@ -103,6 +116,16 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
 
+### Horizontal workflows in 1.7.2
+
+Right-click a task and choose **子任务流程**. Read the [sample diagram](docs/flow.png) from left to right. Boxes are your actions. An arrow shows who you are waiting for above the line and what you need below it. Leave both fields blank to continue immediately. Steps stay inside their parent task.
+
+1. Add steps individually or choose **逐行添加** to paste one per line. Insert a line such as `等待|Review team|Approval` between two actions to define a wait.
+2. Choose **完成这一步** to finish the current action. A pending condition moves the task into **跟进中**. When you hear back, choose **确认条件已满足** to unlock the next action. Confirmation is manual and local.
+3. Choose **保存流程** to save changes. Finishing the last step closes the task. Use **退回上一步** to undo an advance. Recurrences retain the diagram and start with fresh progress.
+
+**导出长图** exports the whole workflow as a PNG. Check names and events before sharing it.
+
 ### Color tags in 1.7.1
 
 - Click **标签** in quick entry or select multiple tags in task details. Presets include urgent, important, hazards, residential services, and general. Press Enter to add a custom tag of up to 20 characters.
@@ -112,7 +135,7 @@ The Windows build is unsigned. To verify the download, run `Get-FileHash` on the
 ### Categories and follow-ups in 1.7.0
 
 - **Categories** — Enter or select a category when editing a task. Use the filter button to narrow the list by category and deadline together.
-- **Follow-ups (跟进中)** — Right-click a task to mark it for follow-up. It stays in **全部待办** (all open tasks) and also appears in the follow-up view. Unchecking a completed task restores its previous status.
+- **Follow-ups (跟进中)** — Right-click a task without a workflow to mark it for follow-up. It stays in **全部待办** (all open tasks) and also appears in the follow-up view. Unchecking a completed task restores its previous status.
 - **Task notes (任务备注)** — Keep contacts and requirements with each task. Use **日备注** for notes about the day as a whole.
 - **Activity timeline (处理时间线)** — Click the history icon at the end of a row to add a progress update. WorkNotebook timestamps changes to status, deadlines, and categories. Existing tasks keep their original dates, and their history starts with the first change after the upgrade.
 - **Search and weekly reports** — Search categories, task notes, and progress updates. Weekly reports include progress entries you wrote during the week. Task note text stays out of the report by default.
@@ -169,7 +192,8 @@ python tests/test_tasks.py
 python tests/test_planning.py
 python tests/test_tracking.py
 python tests/test_tags.py
-node --test tests/planning.test.js tests/trail.test.js
+python tests/test_flow.py
+node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 
 To build the portable Windows ZIP on Windows x64, use Python 3.10 or later. The build script downloads and verifies a pinned official Electron release. To use an official ZIP you already downloaded, pass its path as the first argument. The output goes to `dist/`.
