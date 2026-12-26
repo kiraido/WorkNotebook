@@ -2516,60 +2516,250 @@ body.alarmWindow {
   margin: 4px 0 8px;
   font-size: 14px;
 }
-#body #progress {
-  height: 84px;
-  font-size: 15px;
-  line-height: 1.6;
+dialog:has(#trailPanel:not([hidden])) {
+  width: min(1090px, 96vw);
+}
+#trailPanel {
+  margin-top: 14px;
+}
+.trailHead,
+.trailControls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.trailHead {
+  margin-bottom: 9px;
+  flex-wrap: wrap;
 }
 .trailSubject {
-  display: block;
-  margin-top: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 74px;
-  overflow: auto;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+}
+.trailControls {
+  margin-left: auto;
+  gap: 4px;
+}
+.trailControls button,
+.trailCard button {
+  font-size: 13px;
+  min-height: 29px;
+  color: #1b6955;
+  background: #ebf4ee;
+  padding: 5px 9px;
+}
+.trailControls svg {
+  width: 16px;
+  height: 16px;
+}
+.trailControls button:enabled:hover,
+.trailCard button:hover {
+  background: #d8eade;
 }
 .trailList {
-  margin: 16px 8px 4px;
-  padding: 0;
+  position: relative;
   list-style: none;
+  margin: 0;
+  padding: 16px 0;
+  display: flex;
+  overflow-x: auto;
+  justify-content: safe center;
+  background: #f6f9f6;
+  border: 1px solid #e0eae3;
+  border-radius: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #94b6a5 transparent;
+  overscroll-behavior-x: contain;
 }
 .trailList li {
-  padding: 0 0 15px 18px;
-  border-left: 2px solid #e0eae4;
+  --ink: #60716d;
+  --wash: #e4ece8;
+  flex: 0 0 max(224px, 25%);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.trailList li[data-kind='progress'] {
+  --ink: #245f9c;
+  --wash: #e4f0fd;
+}
+.trailList li[data-kind='start'] {
+  --ink: #206c56;
+  --wash: #dcefe6;
+}
+.trailList li[data-kind='waiting'] {
+  --ink: #965414;
+  --wash: #ffedcf;
+}
+.trailList li[data-kind='done'] {
+  --ink: #227347;
+  --wash: #d9f1dc;
+}
+.trailList li[data-kind='new'] {
+  --ink: #146251;
+  --wash: #daf0e7;
+}
+.trailList time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #506c60;
+}
+.trailRail {
   position: relative;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  height: 52px;
 }
-.trailList li:last-child {
-  padding-bottom: 0;
-  border-color: transparent;
-}
-.trailList li:before {
+.trailRail:before {
   content: '';
   position: absolute;
-  left: -5px;
-  top: 5px;
-  width: 8px;
-  height: 8px;
+  height: 2px;
+  left: 0;
+  right: 0;
+  background: #bbd5c8;
+}
+.trailList li:first-child .trailRail:before {
+  left: 50%;
+}
+.trailList li:last-child .trailRail:before {
+  right: 50%;
+  background: none;
+  border-top: 2px dashed #bbd5c8;
+}
+.trailList li:not(:last-child) .trailRail:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%) rotate(45deg);
+  border-top: 2px solid #83ab97;
+  border-right: 2px solid #83ab97;
+}
+.trailRail span {
+  position: relative;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  background: #8ea99d;
-  box-shadow: 0 0 0 3px white;
+  width: 34px;
+  height: 34px;
+  color: var(--ink);
+  background: var(--wash);
+  box-shadow: 0 0 0 4px #f6f9f6;
 }
-.trailList li[data-kind='progress']:before {
-  background: #137252;
+.trailList li:last-child .trailRail span {
+  background: var(--ink);
+  color: white;
 }
-#body .trailList small {
-  font-size: 12px;
-  color: #657871;
+.trailRail svg {
+  width: 18px;
+  height: 18px;
 }
-.trailList li > div {
+.trailCard {
+  width: calc(100% - 18px);
+  background: white;
+  border: 1px solid #d9e5de;
+  border-radius: 11px;
+  padding: 12px 13px;
+  min-height: 128px;
+  box-shadow: 0 2px 4px #134a3405;
+  overflow-wrap: anywhere;
+}
+.trailCard strong {
+  color: var(--ink);
+  background: var(--wash);
+  display: inline-block;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 13px;
+}
+.trailContent {
   white-space: pre-wrap;
-  line-height: 1.65;
-  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.trailList li[data-kind='progress'] > div {
-  background: #eef7f0;
-  border-radius: 8px;
-  padding: 9px 12px;
+.trailContent.expanded {
+  display: block;
+}
+.trailCard button {
+  margin-top: 6px;
+  min-height: 24px;
+  padding: 3px 6px;
+}
+.trailList li:last-child .trailCard {
+  border: 1px dashed #80ab97;
+  background: #fbfefb;
+  cursor: text;
+}
+.trailList li:last-child .trailCard:focus-within {
+  border: 1px solid #42856f;
+  box-shadow: 0 0 0 2px #18665416;
+}
+#body .trailCard #progress {
+  display: block;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  height: 69px;
+  resize: none;
+  outline: none;
+}
+@media (max-width: 760px) {
+  .trailList li {
+    flex-basis: min(246px, 78%);
+  }
+  .trailControls button {
+    padding: 4px 6px;
+  }
+  .trailHead {
+    gap: 4px;
+  }
+  .trailSubject {
+    font-size: 14px;
+  }
+  .trailList {
+    padding-block: 8px;
+  }
+  .trailRail {
+    height: 42px;
+  }
+  .trailCard {
+    padding: 9px;
+    min-height: 110px;
+  }
+}
+@media (max-height: 640px) {
+  #trailPanel {
+    margin-top: 6px;
+  }
+  .trailHead {
+    margin-bottom: 4px;
+  }
+  .trailList {
+    padding-block: 6px;
+  }
+  .trailRail {
+    height: 38px;
+  }
+  .trailRail span {
+    width: 29px;
+    height: 29px;
+  }
 }
 #taskMenu > button {
   min-height: 30px;
@@ -2899,7 +3089,7 @@ body.alarmWindow {
   padding-inline: 5px;
 }
 .flowDialog {
-  width: min(960px, 95vw);
+  width: min(1090px, 96vw);
 }
 .flowDialog #actions .detailOnly,
 .flowDialog #actions .danger {
@@ -2994,9 +3184,11 @@ body.alarmWindow {
   color: #647870;
   font-weight: 400;
 }
+
+.flowDialog .flowLink {
+  display: none !important;
+}
 .flowTools,
-.flowControls,
-.stepFormTop,
 .stepActions,
 .nodeActions,
 .nodeHead {
@@ -3005,27 +3197,23 @@ body.alarmWindow {
   gap: 6px;
 }
 .flowTools {
-  margin: 12px 0 6px;
+  margin: 14px 0 8px;
 }
 .flowTools .grow {
-  font-size: 12px;
-  color: #5d756d;
+  font-size: 13px;
+  color: #546f65;
   margin-left: 4px;
 }
 .flowTools button,
-.flowControls button,
-.stepFormTop button,
 .stepActions button,
 .nodeActions button {
   font-size: 13px;
   min-height: 30px;
-  padding: 5px 10px;
+  padding: 5px 9px;
   color: #225f50;
-  background: #f0f5f1;
+  background: #eef5f1;
 }
 .flowTools button:hover,
-.flowControls button:hover,
-.stepFormTop button:hover,
 .stepActions button:hover,
 .nodeActions button:hover {
   background: #dbece2;
@@ -3033,45 +3221,48 @@ body.alarmWindow {
 .flowTools button:first-child,
 .flowTools button:nth-child(2) {
   font-size: 20px;
-  width: 32px;
+  width: 31px;
   padding: 0;
 }
 .flowTrack {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0;
+  justify-content: safe center;
   overflow-x: auto;
-  padding: 20px 16px;
-  min-height: 168px;
-  background: #f7f9f6;
-  border: 1px solid #e4eae3;
+  padding: 26px 14px;
+  min-height: 208px;
+  background: #f6f9f6;
+  border: 1px solid #e0ebe4;
   border-radius: 14px;
   scrollbar-color: #9bb8ac #edf2ef;
+  scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }
-.flowTrack::-webkit-scrollbar {
-  height: 9px;
-}
-.flowTrack::-webkit-scrollbar-thumb {
-  background: #aec6ba;
-  border-radius: 10px;
-}
-.flowNode,
-.emptyNode {
-  flex: 0 0 206px;
+.flowNode {
+  flex: 0 0 180px;
   min-width: 0;
-  align-self: center;
-  padding: 14px;
-  background: #fff;
-  border: 1px solid #d0ddd6;
-  border-radius: 12px;
+  padding: 13px;
+  background: white;
+  border: 1px solid #c9dbd1;
+  border-radius: 13px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   justify-content: space-between;
-  min-height: 148px;
-  box-shadow: 0 3px 5px #15462a05;
+  min-height: 156px;
+  box-shadow: 0 3px 8px #15462a06;
+}
+.flowNode:not(.doneStep),
+.flowEdge:has(textarea) {
+  cursor: text;
+}
+.flowNode:not(.doneStep):hover,
+.flowNode:focus-within {
+  border-color: #5c9e86;
+}
+.flowNode.emptyNode {
+  border: 1px dashed #94b8a8;
 }
 .flowNode strong {
   font-size: 15px;
@@ -3082,14 +3273,18 @@ body.alarmWindow {
 .nodeActions {
   justify-content: space-between;
 }
-.nodeHead span {
+.nodeHead span,
+.nodeActions small {
   font-size: 12px;
   color: #687b76;
 }
+.nodeActions {
+  min-height: 30px;
+}
 .flowNode.currentStep {
-  border-color: #5393cc;
-  background: #f4f9ff;
-  box-shadow: 0 0 0 2px #d3e7fb;
+  border-color: #69a2d2;
+  background: #f5faff;
+  box-shadow: 0 0 0 2px #e3eef9;
 }
 .currentStep .nodeHead span {
   color: #1d61a0;
@@ -3102,81 +3297,70 @@ body.alarmWindow {
 .doneStep .nodeHead span {
   color: #236c4d;
 }
+.flowNode:focus-within {
+  border-style: solid;
+  box-shadow: 0 0 0 3px #2374591c;
+}
 .nodeActions .stepAdvance,
-.stepActions #appendStep,
-.flowControls #newStep {
+.stepActions #appendStep {
   color: white;
-  background: #1b6e58;
+  background: #196953;
 }
 .nodeActions .stepAdvance:hover,
-.stepActions #appendStep:hover,
-.flowControls #newStep:hover {
+.stepActions #appendStep:hover {
   background: #115441;
 }
-.nodeActions .nodeEdit {
+.nodeActions .stepDelete {
+  padding: 4px;
+  color: #60786d;
   background: transparent;
-  padding-inline: 3px;
-}
-.nodeActions small {
   font-size: 12px;
 }
+.nodeActions .stepDelete:hover,
+.nodeActions .stepDelete:focus {
+  background: #fff1ec;
+  color: #ad4332;
+}
+.flowNode:has(.stepDelete:focus) .nodeActions {
+  flex-wrap: wrap;
+}
 .flowEdge {
-  flex: none;
-  width: 188px;
+  flex: 0 0 152px;
+  min-width: 0;
   display: grid;
-  gap: 6px;
-  place-items: center;
-  position: relative;
-}
-.flowEdge.directEdge {
-  width: 130px;
-}
-.flowEdge .edgeEdit,
-.flowEdge.ghost {
-  display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  width: 100%;
-  padding: 5px 0;
-  color: #94601a;
+  align-items: center;
+  gap: 6px;
+  padding-top: 36px;
+  color: #945412;
   font-size: 13px;
-  white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
 }
-.flowEdge .edgeEdit:disabled {
-  opacity: 1;
-  cursor: default;
+.flowEdge.directEdge {
+  color: #739587;
 }
-.flowEdge .edgeEdit:enabled:hover {
-  background: #fff0d5;
-}
-.edgeEdit > span:not(.arrowLine),
-.edgeEdit strong {
-  display: block;
-  max-width: 100%;
-  padding: 0 9px;
+.flowEdge.linkDone {
+  color: #277957;
 }
 #body .flowEdge small {
   font-size: 11px;
-  color: #876028;
+  color: inherit;
   text-align: center;
 }
-.flowEdge.linkDone .edgeEdit,
-#body .flowEdge.linkDone small {
-  color: #277957;
-}
-.flowEdge.directEdge .edgeEdit {
-  color: #658378;
-  font-size: 12px;
-  padding-bottom: 30px;
+.flowEdge > :last-child,
+.edgeFoot {
+  min-height: 30px;
+  display: grid;
+  place-items: center;
 }
 .flowEdge .arrowLine {
   position: relative;
   display: block;
   height: 2px;
   background: currentColor;
-  width: calc(100% - 8px);
+  width: calc(100% - 6px);
   opacity: 0.8;
 }
 .arrowLine:after {
@@ -3188,7 +3372,7 @@ body.alarmWindow {
   border-left: 9px solid currentColor;
   transform: translate(4px, -50%);
 }
-.flowEdge.waitStep .edgeEdit {
+.flowEdge.waitStep {
   color: #a95409;
 }
 .flowEdge .edgeConfirm {
@@ -3202,103 +3386,108 @@ body.alarmWindow {
 .flowEdge .edgeConfirm:hover {
   background: #ffda9e;
 }
-.emptyNode {
-  flex: 1;
-  min-width: 112px;
-  min-height: 82px;
-  border: 1px dashed #a9c6b6;
-  justify-content: center;
-  text-align: center;
-  font-size: 14px;
-  color: #547369;
-  max-width: 220px;
-}
-.flowTrack:has(.emptyNode) {
-  min-height: 114px;
-  justify-content: center;
-}
-.flowEdge.ghost {
-  width: clamp(100px, 22vw, 190px);
-  padding-bottom: 24px;
-}
-.flowControls {
-  justify-content: center;
-  margin: 10px 0 0;
-}
-.stepForm {
-  padding: 13px 15px;
-  margin-top: 10px;
-  background: #f2f6f3;
-  border: 1px solid #e1e9e3;
-  border-radius: 12px;
-  display: grid;
-  gap: 8px;
-}
-.stepForm label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: #496258;
-  white-space: nowrap;
-}
-.stepForm input:not([type='checkbox']),
-.stepForm textarea {
-  background: white;
-  border: 1px solid #cbded3;
-  border-radius: 8px;
-  font:
-    14px 'Microsoft YaHei UI',
-    sans-serif;
+#body .flowTrack .chartText {
+  display: block;
+  flex: none;
+  field-sizing: content;
+  min-height: 32px;
+  height: auto;
+  max-height: 180px;
   min-width: 0;
-  padding: 8px 10px;
-  color: #1d3930;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  line-height: 1.5;
+  resize: none;
+  overflow-wrap: anywhere;
+  outline: none;
+  cursor: text;
 }
-.stepForm input:not([type='checkbox']) {
-  flex: 1;
+#body .flowTrack .nodeText {
+  width: calc(100% + 10px);
+  margin-inline: -5px;
+  font-size: 15px;
+  font-weight: 600;
 }
-.stepForm input:focus,
-.stepForm textarea:focus {
-  outline: 2px solid #56917a;
+#body .flowEdge .chartText {
+  width: calc(100% - 18px);
+  text-align: center;
+  font-size: 13px;
+  color: #8c510f;
 }
-.stepForm input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  accent-color: #186654;
+#body .flowEdge .edgePerson {
+  font-weight: 600;
+}
+#body .flowTrack .chartText::placeholder {
+  color: #637d72;
+  font-size: inherit;
+  font-weight: 400;
+}
+#body .flowTrack .chartText:placeholder-shown {
+  background: #ecf4ef;
+  border: 1px dashed #c3d7cd;
+}
+#body .flowTrack .chartText:hover {
+  background: white;
+  border-color: #94b9a9;
+}
+#body .flowTrack .chartText:focus {
+  background: white;
+  border: 1px solid #308067;
+  box-shadow: 0 0 0 2px #277e641a;
+}
+#body .flowEdge .chartText:focus {
+  border-color: #be792e;
+  box-shadow: 0 0 0 2px #e8bd7d40;
+}
+#newStep {
+  display: grid;
+  flex: none;
+  gap: 5px;
+  margin-left: 7px;
+  color: #216e57;
+  justify-items: center;
+  padding: 9px 6px;
+}
+#newStep span {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #87b4a0;
+  background: #e6f1eb;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+}
+#newStep:hover span {
+  background: #186654;
+  color: #fff;
+}
+.flowPaste {
+  margin-top: 12px;
+  padding: 14px;
+  background: #f4f8f5;
+  border-radius: 12px;
 }
 #body #stepsBulk {
-  height: 125px;
-  line-height: 1.6;
-  margin: 0;
-}
-.stepFormTop {
-  justify-content: space-between;
+  height: 128px;
+  margin: 8px 0;
+  border: 1px solid #cbded3;
+  background: white;
+  border-radius: 8px;
+  padding: 8px 10px;
 }
 .stepActions {
   justify-content: flex-end;
 }
-.stepActions .stepDelete {
-  margin-right: auto;
-  color: #a33f35;
-}
-.edgeInputs {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  gap: 14px;
-}
-.stepForm label {
-  min-width: 0;
-}
-@media (max-width: 710px) {
+@media (max-width: 760px) {
   .flowHeader {
     display: flex;
     flex-wrap: wrap;
   }
   .flowHeader .flowFocus {
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: left;
     font-size: 12px;
     min-height: 28px;
   }
@@ -3309,45 +3498,30 @@ body.alarmWindow {
   .flowSummary strong {
     font-size: 15px;
   }
+  .flowTools {
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0;
+  }
   .flowTools .grow {
     font-size: 0;
+    margin: 0;
   }
   .flowTools button {
     font-size: 12px;
-    padding: 5px 7px;
+    padding: 5px 6px;
   }
   .flowNode {
-    flex-basis: 170px;
-    padding: 12px;
+    flex-basis: 174px;
+    padding: 11px;
     min-height: 140px;
   }
   .flowEdge {
-    width: 140px;
-  }
-  .flowEdge.directEdge {
-    width: 105px;
+    flex-basis: 144px;
   }
   .flowTrack {
-    padding: 14px 9px;
-  }
-  .flowTrack:has(.emptyNode) {
-    padding: 10px 4px;
-  }
-  .emptyNode {
-    min-width: 82px;
-    font-size: 12px;
-    padding: 4px;
-    min-height: 66px;
-  }
-  .edgeInputs {
-    grid-template-columns: 1fr;
-    gap: 7px;
-  }
-  .stepForm {
-    padding: 8px;
-  }
-  .flowEdge.ghost {
-    font-size: 12px;
+    padding: 13px 9px;
+    min-height: 156px;
   }
   .flowDialog #body:has(.editorTabs) {
     max-height: calc(100vh - 187px);
@@ -3356,87 +3530,25 @@ body.alarmWindow {
 @media (max-height: 640px) {
   .flowDialog #body:has(.editorTabs) {
     max-height: calc(100vh - 166px);
+    margin-block: 4px;
   }
   .flowTrack {
     min-height: 140px;
-    padding-block: 10px;
+    padding-block: 8px;
   }
   .flowHeader progress {
     display: none;
   }
   .flowTools {
-    margin-top: 5px;
-  }
-}
-
-.flowDialog .flowLink {
-  display: none !important;
-}
-.flowDialog {
-  width: min(1010px, 96vw);
-}
-.flowNode {
-  flex-basis: 190px;
-}
-.flowEdge:not(.directEdge):not(.ghost) {
-  width: 168px;
-}
-.flowEdge:not(.ghost) {
-  padding-top: 30px;
-}
-.flowEdge .edgeEdit {
-  min-width: 0;
-}
-.flowEdge.directEdge {
-  padding-top: 0;
-}
-.flowEdge .edgeEdit strong {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.flowList {
-  min-width: 0;
-}
-.flowDialog .flowTrack {
-  scrollbar-width: thin;
-}
-@media (max-width: 710px) {
-  .flowNode {
-    flex-basis: 170px;
-  }
-  .flowEdge:not(.directEdge):not(.ghost) {
-    width: 148px;
-  }
-  .flowDialog .flowTrack {
-    padding-block: 9px;
-  }
-  .flowEdge:not(.ghost) {
-    padding-top: 18px;
-  }
-  .flowEdge.directEdge {
-    padding-top: 0;
-  }
-  .flowDialog .flowHeader .flowFocus {
-    max-height: 54px;
-    overflow: auto;
-  }
-  .flowDialog .flowTools {
     margin: 5px 0;
   }
-}
-@media (max-height: 550px) {
   .flowDialog .editorTabs {
     padding-block: 1px;
-  }
-  .flowDialog #body:has(.editorTabs) {
-    margin-block: 4px;
+    margin-bottom: 6px;
   }
   .flowDialog .flowNode {
-    min-height: 119px;
-    gap: 6px;
-  }
-  .flowDialog .flowTrack {
     min-height: 126px;
+    gap: 5px;
   }
   .flowDialog .flowHeader {
     gap: 3px;
@@ -3447,5 +3559,51 @@ body.alarmWindow {
   }
   .flowDialog .flowSummary strong {
     font-size: 14px;
+  }
+}
+dialog:has(#trailPanel:not([hidden])) #actions .danger {
+  display: none;
+}
+@media (max-width: 760px) and (min-width: 408px) {
+  .trailList li {
+    flex-basis: 50%;
+  }
+  .trailList time {
+    font-size: 12px;
+  }
+}
+@media (max-height: 600px) {
+  dialog:has(#trailPanel:not([hidden])) #body:has(.editorTabs) {
+    max-height: calc(100vh - 148px);
+    margin-block: 5px;
+  }
+  dialog:has(#trailPanel:not([hidden])) .editorTabs {
+    padding-block: 1px;
+    margin-bottom: 5px;
+  }
+  .trailCard {
+    padding: 7px;
+    min-height: 100px;
+  }
+  #body .trailCard #progress,
+  .trailContent {
+    font-size: 13px;
+    line-height: 1.45;
+    margin-top: 4px;
+  }
+  #body .trailCard #progress {
+    height: 58px;
+  }
+  .trailHead {
+    margin-bottom: 4px;
+  }
+  .trailList {
+    padding-block: 5px;
+  }
+  .trailSubject {
+    font-size: 13px;
+  }
+  #body .trailHead small {
+    font-size: 11px;
   }
 }

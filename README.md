@@ -20,15 +20,17 @@ An offline task manager for Windows. Organize tasks by deadline, log daily progr
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
-### 1.7.2 · 子任务流程
+### 1.7.3 · 直接编辑流程图与查看时间线
 
 右键任务，选择「子任务流程」。从左到右，方框是自己要做的事，箭头上方写等谁，下方写等什么。无需等待时留空即可。子任务只在这项任务里显示。
 
-1. 填写步骤，点「加入流程」。也可以点「逐行添加」，每行写一步，在两步之间插入一行 `等待｜项目组｜审批通过`。
+1. 直接点方框写步骤，点箭头上方和下方填写等待人和事件。按回车可跳到下一个方框，点最右侧的「＋」可继续添加。也可以点「逐行添加」，每行写一步，在两步之间插入一行 `等待｜项目组｜审批通过`。
 2. 点「完成这一步」。遇到等待条件，主任务进入「跟进中」。得知结果后，点「确认条件已满足」开放下一步。程序不会自动查询对方进度。
 3. 点「保存流程」写入更改。最后一步完成后，主任务自动完成。误操作可用「退回上一步」。重复任务的新一期保留流程，进度从头开始。
 
 「导出长图」会把完整流程保存为 PNG，包含等待人和事件。分享前请核对内容。
+
+打开「处理时间线」可从左到右查看已保存的记录。点「最早」「最新」跳转，长记录可展开。在最右侧的「新增进展」里输入内容，点「保存进展」。旧记录只有日期时，时间线保留原日期。
 
 ![虚构示例 · Sample workflow](docs/flow.png)
 
@@ -116,15 +118,17 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
 
-### Horizontal workflows in 1.7.2
+### Interactive workflow and timeline in 1.7.3
 
 Right-click a task and choose **子任务流程**. Read the [sample diagram](docs/flow.png) from left to right. Boxes are your actions. An arrow shows who you are waiting for above the line and what you need below it. Leave both fields blank to continue immediately. Steps stay inside their parent task.
 
-1. Add steps individually or choose **逐行添加** to paste one per line. Insert a line such as `等待|Review team|Approval` between two actions to define a wait.
+1. Type inside each box and directly above and below the arrows. Press Enter to move to the next box or click **＋** on the right to add one. Choose **逐行添加** to paste one per line. Insert a line such as `等待|Review team|Approval` between two actions to define a wait.
 2. Choose **完成这一步** to finish the current action. A pending condition moves the task into **跟进中**. When you hear back, choose **确认条件已满足** to unlock the next action. Confirmation is manual and local.
 3. Choose **保存流程** to save changes. Finishing the last step closes the task. Use **退回上一步** to undo an advance. Recurrences retain the diagram and start with fresh progress.
 
 **导出长图** exports the whole workflow as a PNG. Check names and events before sharing it.
+
+Open **处理时间线** to see saved activity in chronological order. Jump to the earliest or latest entry, expand long notes, or type directly in the rightmost card and choose **保存进展**. Legacy tasks keep their original date without an invented timestamp.
 
 ### Color tags in 1.7.1
 

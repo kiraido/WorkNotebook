@@ -102,7 +102,25 @@ def test_tracking(page):
     click("#actions .primary")
     click("#all .trailJump")
     assert "更新任务备注" in text(".trailList")
+    assert page.locator(".trailList li").last.get_attribute("data-kind")=="new"
+    assert page.locator(".trailList textarea#progress").is_visible()
+    assert page.evaluate("document.querySelector('.trailList').scrollLeft>0")
+    click(".trailControls button:first-child")
+    assert page.evaluate("document.querySelector('.trailList').scrollLeft==0")
+    assert page.locator(".trailList li").first.get_attribute("data-kind")=="start"
+    click(".trailControls button:last-child")
+    fill("#progress","记录长文本。" * 40)
+    click("#actions .primary")
+    click("#all .trailJump")
+    latest=page.locator(".trailList li[data-kind=progress]").last
+    latest.locator("button").click()
+    assert latest.locator("button").get_attribute("aria-expanded")=="true"
+    assert latest.locator(".trailContent").inner_text()=="记录长文本。" * 40
+    latest.locator("button").click()
     click("#close")
+    click("#every")
+    page.locator("#all .entry").filter(has_text="检查设计稿").locator(".trailJump").click()
+    assert page.locator(".trailList li").first.locator("time").inner_text()=="2026-03-16"
     assert not errors,errors
 
 
@@ -111,6 +129,6 @@ if __name__=="__main__":
         browser=driver.chromium.launch(channel="msedge",headless=True)
         try:
             test_tracking(browser.new_page(timezone_id="Asia/Shanghai",viewport=dict(width=1060,height=760)))
-            print("PASS 1.7.0")
+            print("PASS timeline")
         finally:
             browser.close()

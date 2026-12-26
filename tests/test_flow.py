@@ -19,21 +19,43 @@ def verify_flow(page):
     click('#create')
     fill('textarea[aria-label="任务内容"]','完成资料交接')
     click('#flowTab')
-    fill('#stepText','提交资料清单')
-    fill('#waitPerson','项目组')
-    fill('#waitEvent','确认资料齐全')
-    fill('#nextStep','整理并归档')
-    click('#appendStep')
+    nodes=page.locator('.flowNode .nodeText')
+    assert nodes.count()==2 and not page.is_visible('#stepsBulk')
+    click('.flowNode .nodeHead')
+    assert nodes.first.evaluate('(el)=>document.activeElement===el')
+    page.keyboard.insert_text('提交资料清单')
+    click('.arrowLine')
+    page.keyboard.insert_text('项目组')
+    page.keyboard.press('Enter')
+    page.keyboard.insert_text('确认资料齐全')
+    click('#actions .primary')
+    assert page.is_visible('dialog') and '第 2 步' in txt('#feedback')
+    nodes.nth(1).fill('整理并归档')
+    nodes.nth(1).press('Enter')
+    assert nodes.count()==3
+    page.keyboard.insert_text('复核')
+    remove=page.locator('.stepDelete').last
+    remove.click()
+    remove.click()
     assert page.locator('.flowNode').count()==2
     assert page.locator('.flowEdge').count()==1
     assert not page.is_visible('.edgeConfirm')
-    assert page.locator('.stepAdvance').count()==1
+    assert page.locator('.stepAdvance:visible').count()==1
     save()
     assert txt('#n3')=='1' and txt('#nFollow')=='0'
     click('#all .check')
     assert page.is_visible('#flowPanel')
+    assert nodes.nth(1).input_value()=='整理并归档'
+    assert page.input_value('.edgePerson')=='项目组'
+    assert page.input_value('.edgeEvent')=='确认资料齐全'
+    nodes.nth(1).fill('完成归档')
     click('.stepAdvance')
     assert page.is_visible('.edgeConfirm')
+    fill('.edgePerson','')
+    fill('.edgeEvent','')
+    assert page.input_value('#taskStage')=='待处理'
+    fill('.edgePerson','审查组')
+    fill('.edgeEvent','确认资料齐全')
     assert not page.is_visible('.stepAdvance')
     assert page.input_value('#taskStage')=='跟进中'
     with page.expect_download() as dl:
@@ -47,6 +69,8 @@ def verify_flow(page):
     assert page.locator('#all .entry').count()==1
     click('#all .label')
     assert page.is_visible('.edgeConfirm')
+    assert page.input_value('.edgePerson')=='审查组'
+    assert nodes.first.input_value()=='完成归档'
     click('.edgeConfirm')
     assert page.input_value('#taskStage')=='待处理'
     assert page.is_visible('.stepAdvance')
@@ -90,6 +114,19 @@ def verify_flow(page):
     assert page.evaluate("document.querySelector('.flowTrack').scrollWidth>document.querySelector('.flowTrack').clientWidth")
     save()
     assert page.locator('#all .entry').count()==1
+    flow()
+    click('#newStep')
+    assert nodes.last.evaluate('(el)=>document.activeElement===el')
+    save()
+    flow()
+    assert page.locator('.flowNode').count()==5
+    nodes.last.fill('')
+    click('#actions .primary')
+    assert '第 5 步' in txt('#feedback')
+    nodes.last.fill('新的总结')
+    save()
+    flow()
+    assert nodes.last.input_value()=='新的总结'
     assert not errors,errors
 
 
@@ -98,6 +135,6 @@ if __name__=='__main__':
         browser=driver.chromium.launch(channel='msedge',headless=True)
         try:
             verify_flow(browser.new_page(viewport=dict(width=1060,height=780),timezone_id="Asia/Shanghai"))
-            print('PASS 1.7.2')
+            print('PASS 1.7.3')
         finally:
             browser.close()

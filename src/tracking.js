@@ -86,21 +86,119 @@ function toggleFollow(t) {
     );
   }
 }
-function renderTimeline(parent, t) {
+// Keep old records intact. Only classify application-generated text, never user notes.
+function milestone(event) {
+  if (event.type === 'origin') return ['原记录日期', 'book', 'start'];
+  if (event.type === 'created') return ['创建任务', 'flag', 'start'];
+  if (event.type === 'repeat') return ['重复任务', 'loop', 'start'];
+  if (event.type === 'progress') return ['记录进展', 'memo', 'progress'];
+  const text = event.text;
+  if (/^(待处理|跟进中) → 已完成/.test(text)) return ['任务完成', 'check', 'done'];
+  if (/^(待处理|已完成) → 跟进中/.test(text)) return ['进入跟进', 'follow', 'waiting'];
+  if (/^(跟进中|已完成) → 待处理/.test(text)) return ['恢复处理', 'loop', 'start'];
+  if (/^已确认 /.test(text)) return ['确认条件', 'check', 'done'];
+  if (/^退回第 /.test(text)) return ['退回步骤', 'history', 'change'];
+  if (/^建立流程/.test(text)) return ['建立流程', 'panel', 'start'];
+  if (/^已完成「/.test(text)) return ['完成步骤', 'check', 'done'];
+  if (/^截止时间/.test(text)) return ['调整期限', 'clock', 'change'];
+  if (/^标签/.test(text)) return ['修改标签', 'tag', 'change'];
+  return ['任务变更', 'history', 'change'];
+}
+function renderTimeline(parent, t, progress) {
+  const events = [...(t.history || [])].sort((a, b) => a.at - b.at);
+  if (!events.some((e) => e.type === 'created' || e.type === 'repeat')) {
+    events.unshift({ type: 'origin', text: '这一天已有任务记录，未记录更早的处理过程。' });
+  }
+  const head = add(parent, 'div', '');
+  head.className = 'trailHead';
+  const subject = add(head, 'strong', t.text);
+  subject.className = 'trailSubject';
+  subject.title = t.text;
+  add(head, 'small', events.length + ' 个节点');
+  const controls = add(head, 'div', '');
+  controls.className = 'trailControls';
+  const first = add(controls, 'button', '最早', () => go(0));
+  const left = add(controls, 'button', '', () => move(-1));
+  left.title = '向前查看';
+  left.append(svg('left'));
+  const right = add(controls, 'button', '', () => move(1));
+  right.title = '向后查看';
+  right.append(svg('right'));
+  const last = add(controls, 'button', '最新', () => go(events.length));
   const list = add(parent, 'ol', '');
   list.className = 'trailList';
-  const events = [...(t.history || [])].reverse();
+  list.setAttribute('aria-label', '处理时间线，从左到右按发生时间排列');
+  list.tabIndex = 0;
+  function point(kind, stamp, label, icon) {
+    const li = add(list, 'li', '');
+    li.dataset.kind = kind;
+    add(li, 'time', stamp);
+    const rail = add(li, 'div', '');
+    rail.className = 'trailRail';
+    const dot = add(rail, 'span', '');
+    dot.append(svg(icon));
+    const card = add(li, 'div', '');
+    card.className = 'trailCard';
+    add(card, 'strong', label);
+    return card;
+  }
+  const bodies = [];
   for (const e of events) {
-    const li = add(list, 'li', '');
-    li.dataset.kind = e.type;
-    add(li, 'small', readableTime(e.at) + (e.type === 'progress' ? '　跟进记录' : ''));
-    add(li, 'div', e.text);
+    const [label, icon, kind] = milestone(e);
+    const card = point(kind, e.at ? readableTime(e.at) : t.s, label, icon);
+    const text = add(card, 'div', e.text);
+    text.className = 'trailContent';
+    const more = add(card, 'button', '展开全文', () => {
+      const expanded = text.classList.toggle('expanded');
+      more.textContent = expanded ? '收起' : '展开全文';
+      more.setAttribute('aria-expanded', expanded);
+      if (!expanded) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    more.hidden = true;
+    more.setAttribute('aria-expanded', 'false');
+    bodies.push({ text, more });
   }
-  if (!events.some((e) => e.type === 'created' || e.type === 'repeat')) {
-    const li = add(list, 'li', '');
-    add(li, 'small', t.s + '　原记录日期');
-    add(li, 'div', '旧版任务，未记录更早的处理过程。');
+  const write = point('new', '现在', '新增进展', 'pen');
+  write.append(progress);
+  write.onclick = () => progress.focus();
+  progress.placeholder = '在这里写下进展…';
+  let atEnd = true;
+  function update() {
+    first.disabled = left.disabled = list.scrollLeft < 2;
+    atEnd = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
+    last.disabled = right.disabled = atEnd;
   }
+  function go(index) {
+    const node = list.children[index];
+    list.scrollLeft = node.offsetLeft;
+    update();
+  }
+  function move(direction) {
+    list.scrollBy({ left: direction * list.firstElementChild.offsetWidth, behavior: 'smooth' });
+  }
+  list.onscroll = update;
+  list.onwheel = (e) => {
+    if (!e.deltaY || e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (e.target === progress && progress.scrollHeight > progress.clientHeight) return;
+    const prev = list.scrollLeft;
+    list.scrollLeft += e.deltaY;
+    if (prev !== list.scrollLeft) e.preventDefault();
+  };
+  const observer = new ResizeObserver(() => {
+    if (!list.clientWidth) return;
+    if (atEnd) list.scrollLeft = list.scrollWidth;
+    for (const { text, more } of bodies) {
+      if (!text.classList.contains('expanded'))
+        more.hidden = text.scrollHeight <= text.clientHeight + 1;
+    }
+    update();
+  });
+  observer.observe(list);
+  modal.addEventListener('close', () => observer.disconnect(), { once: true });
+  return () => {
+    progress.focus({ preventScroll: true });
+    go(events.length);
+  };
 }
 function trackingEditor(t, finished, startTimeline, subject) {
   const initialStage = t
@@ -159,7 +257,7 @@ function trackingEditor(t, finished, startTimeline, subject) {
   progress.className = 'field';
   progress.placeholder = '写下最新进展，保存时自动记录时间';
   progress.setAttribute('aria-label', '新增进展');
-  if (t) renderTimeline(eventPanel, t);
+  const openTimeline = t ? renderTimeline(eventPanel, t, progress) : null;
   const workflow = createFlowPanel(t, stage, subject, initialStage);
   workflow.hint.onclick = () => activate('flow');
   fields.after(workflow.hint);
@@ -213,14 +311,7 @@ function trackingEditor(t, finished, startTimeline, subject) {
           : finished
             ? '补记已完成任务'
             : '新增任务';
-    if (timeline) {
-      if (!eventPanel.querySelector('.trailSubject')) {
-        const title = add(eventPanel, 'b', t.text);
-        title.className = 'trailSubject';
-        eventPanel.prepend(title);
-      }
-      progress.focus();
-    }
+    if (timeline) openTimeline();
     if (showingFlow) workflow.open();
     body.scrollTop = 0;
   }

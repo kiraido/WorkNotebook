@@ -173,16 +173,16 @@ function createFlowPanel(task, stage, subject, initialStage) {
     right = add(tools, 'button', '›', () => scroll(1));
   left.title = '向左查看';
   right.title = '向右查看';
-  const stepLabel = add(tools, 'span', '方框是我的步骤，箭头上填写等待条件。');
+  const stepLabel = add(tools, 'span', '点方框写步骤，点箭头填写等待条件（选填）');
   stepLabel.className = 'grow';
   const undo = add(tools, 'button', '退回上一步', () => modify(() => Flow.reopen(steps)));
   undo.id = 'rewindFlow';
   const output = add(tools, 'button', '导出长图', async () => {
     if (!applyForm()) return;
-    if (!steps.length) return;
+    if (!content().length) return;
     output.disabled = true;
     try {
-      await exportFlow(subject.value.trim() || '任务流程', steps);
+      await exportFlow(subject.value.trim() || '任务流程', content());
     } catch {
       fail('未能保存流程图，请检查保存位置。');
     } finally {
@@ -194,20 +194,67 @@ function createFlowPanel(task, stage, subject, initialStage) {
   list.className = 'flowTrack';
   list.tabIndex = 0;
   list.setAttribute('aria-label', '从左至右的子任务流程');
-  const controls = add(panel, 'div', '');
-  controls.className = 'flowControls';
-  const plus = add(controls, 'button', '＋ 下一步', () => composer('append'));
-  plus.id = 'newStep';
-  add(controls, 'button', '逐行添加', () => composer('bulk')).id = 'batchSteps';
-  const editor = add(panel, 'div', '');
-  editor.className = 'stepForm';
-  editor.hidden = true;
+  const batch = add(tools, 'button', '逐行添加', () => {
+    if (!validate()) return;
+    setBatch(true);
+    bulk.focus();
+  });
+  batch.id = 'batchSteps';
+  tools.insertBefore(batch, undo);
+  const paste = add(panel, 'div', '');
+  paste.className = 'flowPaste';
+  paste.hidden = true;
+  add(paste, 'small', '每行写一步。需要等待时，在两步之间另写一行“等待｜姓名｜事件”。');
+  const bulk = add(paste, 'textarea', '');
+  bulk.id = 'stepsBulk';
+  bulk.placeholder = '整理资料\n等待｜项目组｜确认方案\n提交最终版本';
+  bulk.setAttribute('aria-label', '批量输入子任务');
+  const actions = add(paste, 'div', '');
+  actions.className = 'stepActions';
+  add(actions, 'button', '取消', () => setBatch(false));
+  add(actions, 'button', '加入流程', appendBatch).id = 'appendStep';
+  bulk.onkeydown = (e) => {
+    if (e.ctrlKey && e.key === 'Enter' && !e.isComposing) appendBatch();
+  };
   const hint = add(body, 'button', '');
   hint.className = 'flowLink';
   hint.hidden = true;
   hint.type = 'button';
-  let pending = null,
-    manual = initialStage;
+  let manual = initialStage;
+  const views = [];
+  // Only unused new boxes at the end may be omitted. Erasing an existing
+  // action must never silently remove a saved step or its condition.
+  const blank = () => ({ text: '', at: 0, placeholder: true });
+  function content() {
+    let n = steps.length;
+    while (n && steps[n - 1].placeholder && !steps[n - 1].text && !steps[n - 1].before) n--;
+    return steps.slice(0, n);
+  }
+  function setBatch(active) {
+    paste.hidden = !active;
+    list.hidden = active;
+    tools.hidden = active;
+    focus.disabled = active || !content().length;
+    if (!active) bulk.value = '';
+    feedback('');
+    requestAnimationFrame(updateArrows);
+  }
+  function appendBatch() {
+    try {
+      const additions = Flow.parse(bulk.value);
+      const start = content().length;
+      steps.splice(start, steps.length - start, ...additions);
+      setBatch(false);
+      renderFlow();
+      center(views[start].card);
+      feedback('已加入 ' + additions.length + ' 个步骤，点击“保存流程”后生效。');
+      return true;
+    } catch (err) {
+      fail(err.message);
+      bulk.focus();
+      return false;
+    }
+  }
   function scroll(dir) {
     list.scrollBy({ left: dir * Math.max(175, list.clientWidth * 0.65), behavior: 'smooth' });
   }
@@ -220,6 +267,7 @@ function createFlowPanel(task, stage, subject, initialStage) {
   observer.observe(list);
   modal.addEventListener('close', () => observer.disconnect(), { once: true });
   list.onwheel = (e) => {
+    if (e.target.matches('textarea') && e.target.scrollHeight > e.target.clientHeight) return;
     if (!e.deltaY || e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const before = list.scrollLeft;
     list.scrollLeft += e.deltaY;
@@ -231,284 +279,269 @@ function createFlowPanel(task, stage, subject, initialStage) {
     updateArrows();
   }
   function jumpActive() {
-    center(list.querySelector('.currentStep') || list.lastElementChild);
+    center(list.querySelector('.currentStep') || views[Math.max(0, content().length - 1)]?.card);
   }
   function open() {
     name.textContent = subject.value.trim() || '新任务';
-    if (!steps.length && !subject.value.trim()) focus.textContent = '请先在任务详情中填写任务名。';
-    if (!steps.length && !pending) composer('start', -1, false);
-    requestAnimationFrame(jumpActive);
+    if (!views.length) renderFlow();
+    if (!content().length && !subject.value.trim())
+      focus.textContent = '请先在任务详情中填写任务名';
+    requestAnimationFrame(() => {
+      if (panel.hidden || !paste.hidden) return;
+      const invalid = steps.slice(0, content().length).findIndex((s) => !s.text);
+      if (invalid >= 0) editBox(invalid);
+      else jumpActive();
+    });
   }
-  function formDirty() {
-    return !!pending && pending.changed();
+  function validate() {
+    const data = content();
+    const missing = data.findIndex((s) => !s.text);
+    if (missing >= 0) {
+      fail('请填写第 ' + (missing + 1) + ' 步，或移除空白步骤。');
+      if (!panel.hidden) editBox(missing);
+      return false;
+    }
+    if (!Flow.valid(data)) {
+      fail('请先退回相关步骤，再修改已完成的部分。');
+      return false;
+    }
+    return true;
   }
   function applyForm() {
-    if (!pending) return true;
-    if (!pending.changed()) {
-      closeForm();
-      return true;
+    if (!paste.hidden) {
+      if (bulk.value.trim()) return appendBatch();
+      setBatch(false);
     }
-    return pending.submit();
-  }
-  function closeForm() {
-    pending = null;
-    editor.hidden = true;
-    editor.replaceChildren();
-    controls.hidden = false;
+    return validate();
   }
   function modify(fn) {
-    if (formDirty()) {
-      fail('请先确认或取消正在编辑的步骤。');
-      return;
-    }
-    closeForm();
-    fn();
+    if (!validate()) return;
+    if (!fn()) return;
     renderFlow();
     feedback('流程已更新，点击“保存流程”后生效。');
-    requestAnimationFrame(jumpActive);
+    jumpActive();
   }
-  function composer(kind, i = -1, focusInput = true) {
-    if (formDirty()) {
-      fail('请先确认或取消正在编辑的步骤。');
+  function editBox(i) {
+    const view = views[i];
+    center(view.card);
+    view.text.focus();
+  }
+  function append() {
+    const firstEmpty = steps.findIndex((s) => !s.text);
+    if (firstEmpty >= 0) {
+      editBox(firstEmpty);
+      feedback('请先填写第 ' + (firstEmpty + 1) + ' 步。');
       return;
     }
-    if (kind === 'append' && !steps.length) kind = 'start';
-    closeForm();
-    editor.hidden = false;
-    controls.hidden = true;
-    const old = steps[i];
-    const top = add(editor, 'div', '');
-    top.className = 'stepFormTop';
-    add(
-      top,
-      'b',
-      {
-        start: '设置前后两步',
-        append: '追加下一步',
-        edge: '编辑等待条件',
-        node: '编辑我的步骤',
-        bulk: '逐行添加子任务',
-      }[kind],
-    );
-    if (!old)
-      add(top, 'button', kind === 'bulk' ? '切换单步' : '逐行添加', () =>
-        composer(kind === 'bulk' ? 'append' : 'bulk'),
-      );
-    const initialValues = [];
-    function entry(label, id, placeholder, value = '', limit = 300) {
-      const wrap = add(editor, 'label', label);
-      const el = add(wrap, 'input', '');
-      el.id = id;
-      el.placeholder = placeholder;
-      el.value = value;
-      el.maxLength = limit;
-      el.autocomplete = 'off';
-      initialValues.push({ el, value });
-      return el;
-    }
-    let first, person, event, after, already, bulk;
-    if (kind === 'start' || kind === 'node')
-      first = entry(kind === 'node' ? '我来做' : '我先做', 'stepText', '例如：提交申请', old?.text);
-    if (kind === 'start' || kind === 'append' || kind === 'edge') {
-      const pair = add(editor, 'div', '');
-      pair.className = 'edgeInputs';
-      person = entry('等谁', 'waitPerson', '姓名或团队（选填）', old?.before?.person, 60);
-      event = entry('等什么', 'waitEvent', '例如：审批通过（选填）', old?.before?.event, 200);
-      pair.append(person.parentElement, event.parentElement);
-      if (kind === 'edge') add(editor, 'small', '两项都留空时，前一步完成后可直接继续。');
-      else after = entry('我接着做', 'nextStep', '例如：领取材料');
-    }
-    if (kind === 'start') {
-      const wrap = add(editor, 'label', '第一步已经完成');
-      wrap.className = 'alreadyDone';
-      already = add(wrap, 'input', '');
-      already.type = 'checkbox';
-      already.id = 'firstDone';
-      wrap.prepend(already);
-      already.checked = stage.value === '跟进中';
-    }
-    if (kind === 'bulk') {
-      add(
-        editor,
-        'small',
-        '每行写一个自己的步骤。需要等待时，在两步之间另写一行“等待｜姓名｜事件”。',
-      );
-      bulk = add(editor, 'textarea', '');
-      bulk.id = 'stepsBulk';
-      bulk.placeholder = '整理资料\n等待｜项目组｜确认方案\n提交最终版本';
-      bulk.setAttribute('aria-label', '批量输入子任务');
-      initialValues.push({ el: bulk, value: '' });
-    }
-    const checked = already?.checked;
-    const actions = add(editor, 'div', '');
-    actions.className = 'stepActions';
-    if (kind === 'node' && !old.at) {
-      const del = add(actions, 'button', '移除步骤', () => {
-        if (del.textContent === '移除步骤') {
-          del.textContent = '确认移除';
-          feedback(
-            '此步骤及其前方的等待条件将移除。移除第一步也会移除它与第二步之间的等待条件。',
-            true,
-          );
-          return;
-        }
-        closeForm();
-        steps.splice(i, 1);
-        if (!i && steps[0]) delete steps[0].before;
-        renderFlow();
-        feedback('已移除步骤，保存流程后生效。');
-      });
-      del.className = 'stepDelete';
-    }
-    add(actions, 'button', '取消编辑', () => {
-      closeForm();
-      feedback('');
-    });
-    function submit() {
-      const candidate = Flow.copy(steps);
-      const wait =
-        person && (person.value.trim() || event.value.trim())
-          ? { person: person.value.trim(), event: event.value.trim(), at: 0 }
-          : undefined;
-      try {
-        if (kind === 'bulk') candidate.push(...Flow.parse(bulk.value));
-        if (first && !first.value.trim()) {
-          first.focus();
-          throw Error('请填写自己要做的步骤。');
-        }
-        if (kind === 'node') candidate[i].text = first.value.trim();
-        if (kind === 'edge') {
-          if (wait) candidate[i].before = wait;
-          else delete candidate[i].before;
-        }
-        if (kind === 'start')
-          candidate.push({ text: first.value.trim(), at: already.checked ? Date.now() : 0 });
-        if (after) {
-          if (!after.value.trim() && (wait || kind === 'append' || already?.checked)) {
-            after.focus();
-            throw Error('请填写你接下来要做的事。');
-          }
-          if (after.value.trim()) {
-            const node = { text: after.value.trim(), at: 0 };
-            if (wait) node.before = wait;
-            candidate.push(node);
-          }
-        }
-        if (!Flow.valid(candidate)) throw Error('请先退回相关步骤，再更改已经完成的部分。');
-      } catch (e) {
-        fail(e.message);
-        return false;
-      }
-      steps.splice(0, steps.length, ...candidate);
-      closeForm();
-      renderFlow();
-      feedback('已更新流程。点击“保存流程”写入任务。');
-      requestAnimationFrame(() =>
-        center(i < 0 ? list.lastElementChild : list.children[2 * i - (kind === 'edge' ? 1 : 0)]),
-      );
-      return true;
-    }
-    const confirm = add(actions, 'button', old ? '确认修改' : '加入流程', submit);
-    confirm.id = 'appendStep';
-    pending = {
-      submit,
-      changed: () =>
-        initialValues.some(({ el, value }) => el.value !== value) || already?.checked !== checked,
-    };
-    for (const { el } of initialValues) {
-      el.onkeydown = (e) => {
-        if (e.key === 'Enter' && !e.isComposing && (!bulk || e.ctrlKey)) {
-          e.preventDefault();
-          confirm.click();
-        }
-      };
-    }
-    if (focusInput) {
-      (first || person || bulk).focus();
-      editor.scrollIntoView({ block: 'nearest' });
-    }
+    steps.push(blank());
+    renderFlow();
+    editBox(steps.length - 1);
+    feedback('');
   }
-  function renderFlow() {
-    const state = Flow.inspect(steps);
+  function remove(i, button) {
+    if (button.textContent !== '确认移除') {
+      button.textContent = '确认移除';
+      feedback(
+        '再次点击会移除这一步和相连的前置等待条件。移除第一步也会清除第一条箭头上的条件。',
+        true,
+      );
+      button.onblur = () => {
+        button.textContent = '移除';
+        feedback('');
+      };
+      return;
+    }
+    steps.splice(i, 1);
+    if (!i && steps[0]) delete steps[0].before;
+    renderFlow();
+    center(views[Math.min(i, views.length - 1)].card);
+    feedback('已移除步骤，点击“保存流程”后生效。');
+  }
+  function field(parent, cls, label, value, placeholder, limit, update, next) {
+    const el = add(parent, 'textarea', '');
+    el.rows = 1;
+    el.className = 'chartText ' + cls;
+    el.setAttribute('aria-label', label);
+    el.placeholder = placeholder;
+    el.title = label;
+    el.maxLength = limit;
+    el.value = value;
+    el.oninput = () => {
+      update(el.value.trim());
+      feedback('');
+      sync();
+    };
+    el.onfocus = () => el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    el.onkeydown = (e) => {
+      if (e.isComposing || e.key !== 'Enter' || e.shiftKey) return;
+      e.preventDefault();
+      if (e.ctrlKey) $('actions').querySelector('button.primary').click();
+      else next();
+    };
+    return el;
+  }
+  function drawEdge(step, i, view) {
+    const edge = (view.edge = add(list, 'div', ''));
+    const link = step.before;
+    const locked = step.at || link?.at;
+    function update() {
+      const person = view.person.value.trim(),
+        event = view.event.value.trim();
+      if (person || event) step.before = { person, event, at: 0 };
+      else delete step.before;
+    }
+    const prefix = '第 ' + i + ' 步之后';
+    if (locked) {
+      add(edge, 'strong', link?.person || (link ? '等待事件' : '直接继续'));
+      add(edge, 'span', '').className = 'arrowLine';
+      add(edge, 'span', link?.event || '');
+      add(edge, 'small', link ? '已确认 · ' + readableTime(link.at) : '');
+      edge.title = '如需修改，先退回这一步';
+      return;
+    }
+    view.person = field(
+      edge,
+      'edgePerson',
+      prefix + '等谁',
+      link?.person || '',
+      '等谁',
+      60,
+      update,
+      () => view.event.focus(),
+    );
+    const line = add(edge, 'span', '');
+    line.className = 'arrowLine';
+    view.event = field(
+      edge,
+      'edgeEvent',
+      prefix + '等什么',
+      link?.event || '',
+      '等什么',
+      200,
+      update,
+      () => editBox(i),
+    );
+    edge.onclick = (e) => {
+      if (!e.target.closest('textarea,button'))
+        (view.person.value ? view.event : view.person).focus();
+    };
+    const foot = add(edge, 'div', '');
+    foot.className = 'edgeFoot';
+    view.status = add(foot, 'small', '');
+    view.confirm = add(foot, 'button', '确认条件已满足', () =>
+      modify(() => Flow.advance(steps, i, true)),
+    );
+    view.confirm.className = 'edgeConfirm';
+  }
+  function drawCard(step, i, view) {
+    const card = (view.card = add(list, 'div', ''));
+    const head = add(card, 'div', '');
+    head.className = 'nodeHead';
+    add(head, 'small', '第 ' + (i + 1) + ' 步');
+    view.badge = add(head, 'span', '');
+    if (step.at) {
+      add(card, 'strong', step.text);
+      add(card, 'small', readableTime(step.at));
+      card.title = '如需修改，先退回这一步';
+      return;
+    }
+    view.text = field(
+      card,
+      'nodeText',
+      '第 ' + (i + 1) + ' 步内容',
+      step.text,
+      i ? '我接着做什么' : '我先做什么',
+      300,
+      (value) => {
+        step.text = value;
+      },
+      () => {
+        if (!step.text) return feedback('请填写当前步骤。', true);
+        if (i + 1 < steps.length) editBox(i + 1);
+        else append();
+      },
+    );
+    card.onclick = (e) => {
+      if (!e.target.closest('textarea,button')) view.text.focus();
+    };
+    const buttons = add(card, 'div', '');
+    buttons.className = 'nodeActions';
+    const del = add(buttons, 'button', '移除', () => remove(i, del));
+    del.className = 'stepDelete';
+    del.setAttribute('aria-label', '移除第 ' + (i + 1) + ' 步');
+    view.advance = add(buttons, 'button', '完成这一步', () =>
+      modify(() => Flow.advance(steps, i, false)),
+    );
+    view.advance.className = 'stepAdvance';
+  }
+  function sync() {
+    const data = content();
+    const state = Flow.inspect(data);
     if (!stage.disabled) manual = stage.value;
-    stage.disabled = !!steps.length;
-    stage.value = steps.length ? Flow.status(steps) : manual;
-    hint.hidden = !panel.hidden || !steps.length;
-    hint.textContent = Flow.hint(steps) + '　›';
-    count.textContent = state.finished + ' / ' + steps.length + ' 完成';
-    meter.max = Math.max(1, steps.length);
+    stage.disabled = !!data.length;
+    stage.value = data.length ? Flow.status(data) : manual;
+    hint.hidden = !panel.hidden || !data.length;
+    hint.textContent = Flow.hint(data) + '　›';
+    count.textContent = state.finished + ' / ' + data.length + ' 完成';
+    meter.max = Math.max(1, data.length);
     meter.value = state.finished;
     header.dataset.state = state.wait ? 'waiting' : state.complete ? 'done' : 'self';
-    focus.textContent = Flow.hint(steps) || '先填写自己要做的事，需要等待时再填写中间条件。';
-    focus.disabled = !steps.length;
-    list.replaceChildren();
-    output.disabled = !steps.length;
+    focus.textContent = Flow.hint(data) || '从左到右填写，箭头可留空';
+    focus.title = data.length ? '定位当前步骤' : '';
+    focus.disabled = !data.length;
+    output.disabled = !data.length;
     undo.disabled = !state.last;
-    plus.textContent = steps.length ? '＋ 下一步' : '＋ 创建流程';
-    if (!steps.length) {
-      add(list, 'div', '我先做什么').className = 'emptyNode';
-      const bridge = add(list, 'div', '等谁 · 等什么');
-      bridge.className = 'flowEdge ghost';
-      add(bridge, 'span', '').className = 'arrowLine';
-      add(list, 'div', '我接着做什么').className = 'emptyNode';
-    }
-    steps.forEach((step, i) => {
-      const current = state.index === i;
-      const link = step.before;
+    views.forEach((view, i) => {
+      const step = steps[i];
+      const active = state.index === i && !state.wait;
+      const waiting = state.index === i && !!state.wait;
       if (i) {
-        const active = current && state.wait;
-        const edge = add(list, 'div', '');
-        edge.className =
+        view.edge.className =
           'flowEdge' +
-          (active ? ' currentStep waitStep' : link?.at ? ' linkDone' : !link ? ' directEdge' : '');
-        const label = add(edge, 'button', '', () => composer('edge', i));
-        label.disabled = !!(step.at || link?.at);
-        label.className = 'edgeEdit';
-        label.title = label.disabled ? '如需修改，请先退回' : '编辑等待条件';
-        add(label, 'strong', link ? link.person || '等待事件' : '＋ 等待条件');
-        add(label, 'span', '').className = 'arrowLine';
-        if (link) add(label, 'span', link.event || '等待对方完成');
-        if (active) {
-          const ok = add(edge, 'button', '确认条件已满足', () =>
-            modify(() => Flow.advance(steps, i, true)),
-          );
-          ok.className = 'edgeConfirm';
-          ok.title = '我已确认等待条件满足，开放下一步';
-        } else if (link)
-          add(
-            edge,
-            'small',
-            link.at ? '已确认 · ' + readableTime(link.at) : '上一步完成后开始等待',
-          );
+          (waiting
+            ? ' currentStep waitStep'
+            : step.before?.at
+              ? ' linkDone'
+              : !step.before
+                ? ' directEdge'
+                : '');
+        if (view.confirm) {
+          view.confirm.hidden = !waiting;
+          view.status.hidden = waiting;
+          view.status.textContent = step.before ? '上一步完成后开始等待' : '无需等待';
+        }
       }
-      const active = current && !state.wait;
-      const card = add(list, 'div', '');
-      card.className = 'flowNode ' + (step.at ? 'doneStep' : active ? 'currentStep' : 'lockedStep');
-      const line = add(card, 'div', '');
-      line.className = 'nodeHead';
-      add(line, 'small', '第 ' + (i + 1) + ' 步');
-      add(line, 'span', step.at ? '✓ 已完成' : active ? '轮到我' : '未开始');
-      add(card, 'strong', step.text);
-      const actions = add(card, 'div', '');
-      actions.className = 'nodeActions';
-      if (step.at) add(actions, 'small', readableTime(step.at));
-      else {
-        add(actions, 'button', '编辑', () => composer('node', i)).className = 'nodeEdit';
-        if (active)
-          add(actions, 'button', '完成这一步', () =>
-            modify(() => Flow.advance(steps, i, false)),
-          ).className = 'stepAdvance';
-      }
+      view.card.className =
+        'flowNode ' +
+        (step.at ? 'doneStep' : active ? 'currentStep' : step.text ? 'lockedStep' : 'emptyNode');
+      view.badge.textContent = step.at ? '✓ 已完成' : active ? '轮到我' : step.text ? '未开始' : '';
+      if (view.advance) view.advance.hidden = !active || !step.text;
     });
-    requestAnimationFrame(updateArrows);
+    updateArrows();
   }
-  renderFlow();
+  function renderFlow() {
+    list.replaceChildren();
+    views.length = 0;
+    if (!steps.length) steps.push(blank(), blank());
+    steps.forEach((step, i) => {
+      const view = {};
+      views.push(view);
+      if (i) drawEdge(step, i, view);
+      drawCard(step, i, view);
+    });
+    const plus = add(list, 'button', '', append);
+    plus.id = 'newStep';
+    add(plus, 'span', '＋');
+    add(plus, 'small', '下一步');
+    sync();
+  }
+  sync();
   return {
     panel,
     hint,
     open,
     applyForm,
-    changed: () => formDirty() || JSON.stringify(steps) !== initial,
-    apply: (item, date) => Flow.apply(item, steps, date),
+    changed: () => !!bulk.value.trim() || JSON.stringify(Flow.copy(content())) !== initial,
+    apply: (item, date) => Flow.apply(item, content(), date),
   };
 }
