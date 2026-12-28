@@ -3,19 +3,19 @@
 }
 body {
   margin: 0;
-  color: #1e2c46;
+  color: var(--ink);
   background: #fff;
   display: flex;
   height: 100vh;
   font:
     14px 'Microsoft YaHei UI',
     sans-serif;
-  --green: #147455;
-  --blue: #285ed0;
+  --green: var(--accent);
+  --blue: var(--accent);
   --teal: #007589;
   --amber: #98510d;
-  --line: #dfe5f1;
-  --grey: #60718b;
+  --line: #dae5e5;
+  --grey: var(--muted);
 }
 button,
 input,
@@ -391,7 +391,7 @@ section:first-of-type {
   font-size: 14px;
   line-height: 1.65;
   overflow-wrap: anywhere;
-  color: #1e2c46;
+  color: var(--ink);
 }
 .label:hover {
   color: var(--green);
@@ -1378,7 +1378,7 @@ section {
 }
 #body .times input {
   font-size: 14px;
-  color: #1e2c46;
+  color: var(--ink);
 }
 #body .times {
   margin-top: 9px;
@@ -1847,7 +1847,7 @@ header #menu[aria-expanded='true'] {
   }
 }
 #body .relative {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 #body .relative button {
   flex: none;
@@ -2394,22 +2394,6 @@ body.alarmWindow {
   padding: 2px 7px;
   font: 600 12px Arial;
 }
-/* Keep the same hue for a view's icon, label and count. */
-#every {
-  --tab-ink: #204fae;
-  --tab-accent: var(--blue);
-  --tab-bg: #e4edff;
-}
-#focusDay {
-  --tab-ink: #006b7d;
-  --tab-accent: var(--teal);
-  --tab-bg: #ddf5f8;
-}
-#following {
-  --tab-ink: #904706;
-  --tab-accent: var(--amber);
-  --tab-bg: #fff0d9;
-}
 .tabs > button:not(#summary):hover {
   background: var(--tab-bg);
 }
@@ -2571,7 +2555,7 @@ body.alarmWindow {
   font:
     14px 'Microsoft YaHei UI',
     sans-serif;
-  color: #1e2c46;
+  color: var(--ink);
 }
 .trackingFields label {
   min-width: 0;
@@ -3704,85 +3688,4 @@ dialog:has(#trailPanel:not([hidden])) #actions .danger {
 .source[data-weekday='6'] {
   --date-ink: #885373;
   --date-bg: #f9ebf3;
-}
-#week {
-  background: var(--teal);
-}
-#pin:not(.active) {
-  color: #465871;
-}
-#today {
-  background: #e4edff;
-  box-shadow: inset 0 0 0 1px #c9d9fd;
-}
-#today:hover {
-  background: #d8e5ff;
-}
-#memo {
-  color: #156778;
-  background: #edfafd;
-  box-shadow: inset 0 0 0 1px #c4e6ee;
-}
-#memo:hover {
-  background: #dbf3f8;
-}
-#alerts:hover {
-  background: #ffebbf;
-}
-.heading #create {
-  background: #edf4ff;
-  border-color: #d2e2ff;
-}
-#deadline {
-  box-shadow: inset 0 0 0 1px #f2dcbe;
-}
-#deadline:hover,
-#deadline.set {
-  background: #ffecd0;
-  color: #8e4400;
-}
-#quickTags {
-  box-shadow: inset 0 0 0 1px #c1e1e9;
-  background: #f8feff;
-}
-#all .entry .due.unset:hover {
-  color: #2854a6;
-}
-#all .entry .check:hover:before {
-  border-color: var(--green);
-  color: var(--green);
-  background: #def6e8;
-}
-#all .grip {
-  color: #8a9bb6;
-}
-.entry .more {
-  color: #697995;
-}
-.entry .more:hover,
-.entry .more[aria-expanded='true'] {
-  background: #e1eaff;
-  color: #2851b2;
-}
-#all .entry:has(.followTag) .check:before {
-  border-color: #cb8638;
-  background: #fffbf1;
-}
-#all .entry:has(.late) .check:before {
-  border-color: #d9586c;
-}
-.board .entry .trailJump.hasProgress {
-  color: var(--teal);
-}
-#expand,
-#add2 {
-  color: #12694f;
-}
-#expand:hover,
-#add2:hover {
-  background: #d8f2e7;
-}
-#all .entry .due:not(.unset):not(.soon):not(.late) {
-  background: #e9f2ff;
-  color: #265aa1;
 }

@@ -19,8 +19,9 @@ URL = f"https://github.com/electron/electron/releases/download/v{ELECTRON}/{ARCH
 CHECKSUM = "911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82"
 FILES = (
     "flow.js", "flow-chart.js", "tags.js", "tracking.js","trail.js","vault.js","schedule.js","services.js","reminder.html","reminder.js",
-    "app.css", "main.js", "notebook.html", "notebook.ico", "notebook.svg",
-    "package.json", "preload.js", "records.js", "renderer.js",
+    "app.css", "workspace.css", "main.js", "notebook.html", "notebook.ico", "notebook.svg",
+    "package.json", "preload.js", "task-order.js", "task-edit.js", "records.js",
+    "calendar-view.js", "task-menu.js", "task-editor.js", "task-list.js", "renderer.js",
 )
 RUNTIME = (
     "chrome_100_percent.pak", "chrome_200_percent.pak", "d3dcompiler_47.dll",

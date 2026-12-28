@@ -33,8 +33,9 @@ function filterPanel() {
   if (chips.children.length === 2)
     add(body, 'p', '在“详细添加”或“修改任务”里输入分类名，保存后即可在这里筛选。');
   add(body, 'small', '截止时间').className = 'filterLabel';
+  const context = deadlineContext();
   filters.forEach((name, i) => {
-    const n = tasks.filter((t) => inScope(t) && included(t, i)).length;
+    const n = tasks.filter((t) => inScope(t) && included(t, i, context)).length;
     const b = add(body, 'button', name, () => {
       filter = i;
       render();
@@ -48,10 +49,7 @@ function filterPanel() {
   });
   action('清除筛选', () => {
     modal.close();
-    filter = 0;
-    tagScope = null;
-    setCategory(null);
-    note('已清除全部筛选');
+    resetFilters();
   });
 }
 function categoryTag(name) {
@@ -326,7 +324,6 @@ function trackingEditor(t, finished, startTimeline, subject) {
     const completionDay = finished || mode === 'day' ? day : now();
     item.done = stage.value === '已完成' ? t?.done || completionDay : '';
     workflow.apply(item, completionDay);
-    Trail.record(t, item, progress.value);
   }
   function changed() {
     return (

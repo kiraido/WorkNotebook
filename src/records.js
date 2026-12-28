@@ -56,10 +56,6 @@ function validDue(value) {
       (valid(value.slice(0, 10)) && /^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(value)))
   );
 }
-function setOrder(item, order) {
-  if (Number.isSafeInteger(order) && order >= 0) item.order = order;
-  else delete item.order;
-}
 function verify(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw Error('Expected a date map');
   for (const [date, entry] of Object.entries(d)) {
@@ -139,14 +135,7 @@ function index() {
       r.plan += Trail.searchText(t) + '\n';
     });
   }
-  tasks.sort(
-    (a, b) =>
-      Number(!!b.pinned) - Number(!!a.pinned) ||
-      (a.due || 'z').localeCompare(b.due || 'z') ||
-      (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) ||
-      a.s.localeCompare(b.s) ||
-      a.i - b.i,
-  );
+  tasks.sort(TaskOrder.compare);
 }
 function commit(fn, refresh = true) {
   if (!ready) {

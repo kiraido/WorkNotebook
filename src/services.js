@@ -256,7 +256,7 @@ function runSchedule() {
   if (
     !modal.open &&
     !moving &&
-    !menuRow &&
+    !taskActions.current &&
     tasks.some((t) => Schedule.shouldGenerate(t, current))
   ) {
     commit((d) => Schedule.generate(d, current, () => crypto.randomUUID()));
@@ -403,10 +403,7 @@ function delayTask(t, count, unit) {
   const old = data[t.s].items[t.i];
   if (
     commit((d) => {
-      const item = d[t.s].items[t.i];
-      item.due = due;
-      delete item.order;
-      Trail.record(old, item);
+      d[t.s].items[t.i] = TaskEdit.reschedule(old, due);
     })
   ) {
     if (modal.open) modal.close();

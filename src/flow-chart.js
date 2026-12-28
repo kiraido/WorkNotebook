@@ -193,7 +193,16 @@ function createFlowPanel(task, stage, subject, initialStage) {
   const list = add(panel, 'div', '');
   list.className = 'flowTrack';
   list.tabIndex = 0;
-  list.setAttribute('aria-label', '从左至右的子任务流程');
+  list.setAttribute('aria-label', '子任务流程，左右方向键滚动，Home 和 End 跳至两端');
+  list.onkeydown = (event) => {
+    if (event.target !== list || event.isComposing) return;
+    if (event.key === 'ArrowLeft') scroll(-1);
+    else if (event.key === 'ArrowRight') scroll(1);
+    else if (event.key === 'Home') list.scrollLeft = 0;
+    else if (event.key === 'End') list.scrollLeft = list.scrollWidth;
+    else return;
+    event.preventDefault();
+  };
   const batch = add(tools, 'button', '逐行添加', () => {
     if (!validate()) return;
     setBatch(true);
@@ -256,7 +265,7 @@ function createFlowPanel(task, stage, subject, initialStage) {
     }
   }
   function scroll(dir) {
-    list.scrollBy({ left: dir * Math.max(175, list.clientWidth * 0.65), behavior: 'smooth' });
+    list.scrollBy({ left: dir * Math.max(175, list.clientWidth * 0.65), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   function updateArrows() {
     left.disabled = list.scrollLeft < 2;

@@ -9,14 +9,21 @@
     />
     <title>工作笔记本 1.7.5</title>
     <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="workspace.css" />
     <script defer src="schedule.js"></script>
     <script defer src="flow.js"></script>
     <script defer src="flow-chart.js"></script>
     <script defer src="trail.js"></script>
+    <script defer src="task-order.js"></script>
+    <script defer src="task-edit.js"></script>
     <script defer src="records.js"></script>
     <script defer src="services.js"></script>
     <script defer src="tracking.js"></script>
     <script defer src="tags.js"></script>
+    <script defer src="calendar-view.js"></script>
+    <script defer src="task-menu.js"></script>
+    <script defer src="task-editor.js"></script>
+    <script defer src="task-list.js"></script>
     <script defer src="renderer.js"></script>
   </head>
   <body>
@@ -33,7 +40,7 @@
       <label class="search row"
         ><span data-i="search"></span
         ><input
-          id="query"
+          id="query" title="按回车打开首条结果，方向键选择记录"
           aria-label="搜索任务和备注"
           type="search"
           placeholder="任务、备注、进展  Ctrl + F"
@@ -96,7 +103,7 @@
         </div>
         <form class="row quick" id="quick">
           <input
-            id="text"
+            id="text" title="按 / 快速输入任务" aria-keyshortcuts="/"
             aria-label="快速添加任务"
             class="grow"
             placeholder="输入任务，回车添加"
@@ -112,6 +119,7 @@
           ><button id="following" data-i="follow" title="查看等待他人处理及手动标记跟进中的任务">
             跟进中<span id="nFollow"></span></button
           ><span class="grow"></span><button id="summary">筛选</button>
+          <button id="resetFilters" data-i="close" title="清除全部筛选" aria-label="清除全部筛选" hidden></button>
         </div>
         <div class="list" aria-label="待完成任务" id="all"></div>
         <div class="doneBox">
