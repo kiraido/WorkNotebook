@@ -18,6 +18,18 @@
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
+## 1.7.6 · 多人并行等待
+
+打开「子任务流程」，点两个步骤之间的「＋ 并行等待」。每条分支分别填写等谁、等什么，可以继续添加。
+
+完成前一步后，谁先反馈就先点那一条的「确认完成」，再点「保存流程」。只确认一人时显示 1/2，主任务仍在「跟进中」。全部确认后才开放下一步。下一步尚未完成时，可以单独撤回误点的确认。
+
+「逐行添加」也支持连续写多行「等待｜姓名｜事件」。每条分支的确认时间会保存在本机，导出长图包含分支和进度。程序不会通知对方或自动读取对方进展。
+
+旧任务和单人流程可直接使用。保存多人流程后，请使用 1.7.6 或更新版本打开这些数据和备份。
+
+![两人中已有一人确认，另一人仍在等待](docs/parallel.png)
+
 ## 1.7.5 · 精简任务菜单
 
 右键任务或点行尾「•••」打开菜单。普通待办有七个一级入口，有流程的任务可直接推进当前步骤。悬停或点击「截止与延期」可设置期限、快捷延期或自定义时长。在「更多操作」里可以编辑标签、置顶、调序、复制或删除。窄窗口可点「返回」。
@@ -99,6 +111,7 @@ python tests/test_planning.py
 python tests/test_tracking.py
 python tests/test_tags.py
 python tests/test_flow.py
+python tests/test_parallel.py
 python tests/test_menu.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```

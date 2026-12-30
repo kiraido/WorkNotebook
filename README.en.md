@@ -20,6 +20,18 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
 
+## Parallel waits in 1.7.6
+
+In **子任务流程**, choose **＋ 并行等待** between two steps. Enter a person and the result you need on each branch. Add more branches as needed.
+
+Once the previous step is complete, choose **确认完成** for each response in any order, then **保存流程** to save. With one of two confirmed, progress reads 1/2 and the task stays in Follow-ups. The next action opens only when every branch is confirmed. You can undo individual confirmations until you complete that action.
+
+For bulk entry, place consecutive `等待|Name|Event` lines between actions. Confirmation times are stored locally. PNG exports show the branches and progress. Confirmations are manual. The app does not contact other people.
+
+Existing tasks and single waits work as before. Once you save a parallel workflow, use version 1.7.6 or later to open the data or restore its backup.
+
+![One of two parallel conditions confirmed](docs/parallel.png)
+
 ## Compact task menu in 1.7.5
 
 Right-click a task or click **•••**. A standard open task has seven top-level actions. Hover over or click **截止与延期** for deadlines and postponements. Choose **更多操作** for tags, pinning, ordering, copying and deletion. In narrow windows, use **返回** to go back.
@@ -111,6 +123,7 @@ python tests/test_planning.py
 python tests/test_tracking.py
 python tests/test_tags.py
 python tests/test_flow.py
+python tests/test_parallel.py
 python tests/test_menu.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```

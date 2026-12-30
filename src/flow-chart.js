@@ -21,13 +21,27 @@ async function exportFlow(title, steps) {
     return lines;
   }
   const state = Flow.inspect(steps);
-  const width = steps.reduce((sum, s, i) => sum + 320 + (i ? (s.before ? 280 : 100) : 0), 100);
+  const edgeWidth = (step) => (Array.isArray(step.before) ? 480 : step.before ? 280 : 100);
+  const width = steps.reduce((sum, s, i) => sum + 320 + (i ? edgeWidth(s) : 0), 100);
   let above = 120,
     below = 120;
   const cards = steps.map((step) => {
     font(24, true);
     const names = wrap(step.text, 268);
     const h = Math.max(178, 118 + names.length * 34);
+    if (Array.isArray(step.before)) {
+      const lanes = step.before.map((w) => {
+        font(21, true);
+        const people = wrap(w.person || '等待事件', 310);
+        font(19);
+        const events = wrap(w.event, 310);
+        return { people, events, at: w.at, height: 74 + people.length * 30 + events.length * 27 };
+      });
+      const span = lanes.reduce((sum, lane) => sum + lane.height + 16, 0) - 16;
+      above = Math.max(above, h / 2, span / 2 + 56);
+      below = Math.max(below, h / 2, span / 2);
+      return { names, h, lanes, span };
+    }
     font(21, true);
     const people = step.before
       ? wrap(step.before.person ? '等待 ' + step.before.person : '等待事件', 244)
@@ -68,12 +82,121 @@ async function exportFlow(title, steps) {
   ctx.textAlign = 'left';
   font(30, true);
   heading.forEach((s, i) => label(s, 50, 98 + i * 42, '#173c32'));
+  function connector(points, ink, arrow = false) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    if (arrow) {
+      const [end, mid] = points.at(-1);
+      ctx.moveTo(end - 10, mid - 7);
+      ctx.lineTo(end, mid);
+      ctx.lineTo(end - 10, mid + 7);
+    }
+    ctx.stroke();
+  }
+  function drawFork(card, x, gap, active) {
+    let top = y - card.span / 2;
+    const done = card.lanes.filter((l) => l.at).length;
+    const complete = done === card.lanes.length;
+    const ink = complete ? '#23765c' : active ? '#94500d' : '#526c71';
+    ctx.textAlign = 'center';
+    font(19, true);
+    label('全部确认后继续 · ' + done + '/' + card.lanes.length, x + gap / 2, top - 18, ink);
+    const rail = '#8daaa2',
+      left = x + 32,
+      right = x + gap - 32;
+    connector(
+      [
+        [x, y],
+        [left, y],
+      ],
+      rail,
+    );
+    connector(
+      [
+        [right, y],
+        [x + gap - 3, y],
+      ],
+      ink,
+      true,
+    );
+    const first = top + card.lanes[0].height / 2;
+    const last = top + card.span - card.lanes.at(-1).height / 2;
+    for (const at of [left, right])
+      connector(
+        [
+          [at, first],
+          [at, last],
+        ],
+        rail,
+      );
+    for (const lane of card.lanes) {
+      const mid = top + lane.height / 2;
+      const color = lane.at ? '#23765c' : ink;
+      connector(
+        [
+          [left, mid],
+          [x + 61, mid],
+        ],
+        color,
+        true,
+      );
+      connector(
+        [
+          [x + gap - 64, mid],
+          [right, mid],
+        ],
+        color,
+      );
+      box(
+        x + 64,
+        top,
+        gap - 128,
+        lane.height,
+        13,
+        lane.at ? '#8bc3aa' : active ? '#efc487' : '#cddad7',
+      );
+      box(
+        x + 66,
+        top + 2,
+        gap - 132,
+        lane.height - 4,
+        11,
+        lane.at ? '#e6f6ec' : active ? '#fffbf3' : '#fff',
+      );
+      font(21, true);
+      let baseline = top + 34;
+      for (const line of lane.people) {
+        label(line, x + gap / 2, baseline, '#1d423b');
+        baseline += 30;
+      }
+      font(19);
+      for (const line of lane.events) {
+        label(line, x + gap / 2, baseline, '#45625b');
+        baseline += 27;
+      }
+      font(17, true);
+      label(
+        lane.at ? '已确认 · ' + readableTime(lane.at) : active ? '等待确认' : '等待上一步',
+        x + gap / 2,
+        top + lane.height - 18,
+        color,
+      );
+      top += lane.height + 16;
+    }
+  }
   let x = 50;
   cards.forEach((card, i) => {
     const step = steps[i];
-    if (i) {
+    if (card.lanes) {
+      const gap = edgeWidth(step);
+      drawFork(card, x, gap, state.index === i);
+      x += gap;
+    } else if (i) {
       const link = step.before;
-      const gap = link ? 280 : 100,
+      const gap = edgeWidth(step),
         center = x + gap / 2;
       const ink = link?.at ? '#26765e' : link ? '#9b5c13' : '#76938b';
       ctx.textAlign = 'center';
@@ -173,7 +296,7 @@ function createFlowPanel(task, stage, subject, initialStage) {
     right = add(tools, 'button', '›', () => scroll(1));
   left.title = '向左查看';
   right.title = '向右查看';
-  const stepLabel = add(tools, 'span', '点方框写步骤，点箭头填写等待条件（选填）');
+  const stepLabel = add(tools, 'span', '点方框写步骤，等多人时点「＋ 并行等待」');
   stepLabel.className = 'grow';
   const undo = add(tools, 'button', '退回上一步', () => modify(() => Flow.reopen(steps)));
   undo.id = 'rewindFlow';
@@ -213,10 +336,10 @@ function createFlowPanel(task, stage, subject, initialStage) {
   const paste = add(panel, 'div', '');
   paste.className = 'flowPaste';
   paste.hidden = true;
-  add(paste, 'small', '每行写一步。需要等待时，在两步之间另写一行“等待｜姓名｜事件”。');
+  add(paste, 'small', '每行写一步。两步之间连续写多行“等待｜姓名｜事件”，全部确认后再继续。');
   const bulk = add(paste, 'textarea', '');
   bulk.id = 'stepsBulk';
-  bulk.placeholder = '整理资料\n等待｜项目组｜确认方案\n提交最终版本';
+  bulk.placeholder = '整理资料\n等待｜设计组｜确认图稿\n等待｜文案组｜核对文字\n提交最终版本';
   bulk.setAttribute('aria-label', '批量输入子任务');
   const actions = add(paste, 'div', '');
   actions.className = 'stepActions';
@@ -265,7 +388,10 @@ function createFlowPanel(task, stage, subject, initialStage) {
     }
   }
   function scroll(dir) {
-    list.scrollBy({ left: dir * Math.max(175, list.clientWidth * 0.65), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    list.scrollBy({
+      left: dir * Math.max(175, list.clientWidth * 0.65),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }
   function updateArrows() {
     left.disabled = list.scrollLeft < 2;
@@ -278,6 +404,14 @@ function createFlowPanel(task, stage, subject, initialStage) {
   list.onwheel = (e) => {
     if (e.target.matches('textarea') && e.target.scrollHeight > e.target.clientHeight) return;
     if (!e.deltaY || e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (
+      list.querySelector('.parallelEdge') &&
+      body.scrollHeight > body.clientHeight &&
+      (e.deltaY > 0
+        ? body.scrollTop + body.clientHeight < body.scrollHeight - 1
+        : body.scrollTop > 0)
+    )
+      return;
     const before = list.scrollLeft;
     list.scrollLeft += e.deltaY;
     if (list.scrollLeft !== before) e.preventDefault();
@@ -288,7 +422,11 @@ function createFlowPanel(task, stage, subject, initialStage) {
     updateArrows();
   }
   function jumpActive() {
-    center(list.querySelector('.currentStep') || views[Math.max(0, content().length - 1)]?.card);
+    const current =
+      list.querySelector('.currentStep') || views[Math.max(0, content().length - 1)]?.card;
+    center(current);
+    const target = current?.querySelector('.waitLane:not(.confirmed)') || current;
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function open() {
     name.textContent = subject.value.trim() || '新任务';
@@ -309,6 +447,15 @@ function createFlowPanel(task, stage, subject, initialStage) {
       fail('请填写第 ' + (missing + 1) + ' 步，或移除空白步骤。');
       if (!panel.hidden) editBox(missing);
       return false;
+    }
+    for (const [i, step] of data.entries()) {
+      if (!Array.isArray(step.before)) continue;
+      const empty = step.before.findIndex((w) => !w.person && !w.event);
+      if (empty >= 0) {
+        fail('请填写第 ' + i + ' 步后第 ' + (empty + 1) + ' 条等待条件，或移除空白分支。');
+        if (!panel.hidden) views[i].parts[empty].person.focus();
+        return false;
+      }
     }
     if (!Flow.valid(data)) {
       fail('请先退回相关步骤，再修改已完成的部分。');
@@ -389,9 +536,118 @@ function createFlowPanel(task, stage, subject, initialStage) {
     };
     return el;
   }
+  function addWaitButton(edge, step, i) {
+    const plus = add(edge, 'button', '＋ 并行等待', () => {
+      const waits = Flow.conditions(step.before);
+      const empty = waits.findIndex((w) => !w.person && !w.event);
+      if (empty >= 0) {
+        views[i].parts[empty].person.focus();
+        feedback('请先填写空白的等待条件。');
+        return;
+      }
+      const blankWait = () => ({ person: '', event: '', at: 0 });
+      step.before = waits.length ? [...waits, blankWait()] : [blankWait(), blankWait()];
+      renderFlow();
+      center(views[i].edge);
+      views[i].parts[waits.length].person.focus();
+      feedback('每条分支可单独确认，全部确认后开放下一步。');
+    });
+    plus.className = 'addWait';
+    plus.title = '添加一个需要同时满足的条件';
+  }
+  function removeWait(step, i, j, btn) {
+    const waits = step.before;
+    if ((waits[j].person || waits[j].event) && btn.textContent !== '确认移除') {
+      btn.textContent = '确认移除';
+      feedback('再次点击将移除这条等待条件，并按剩余条件判断能否继续。', true);
+      btn.onblur = () => {
+        btn.textContent = '移除';
+        feedback('');
+      };
+      return;
+    }
+    const keep = waits.filter((_, k) => k !== j);
+    if (keep.length > 1) step.before = keep;
+    else if (keep[0].person || keep[0].event) step.before = keep[0];
+    else delete step.before;
+    renderFlow();
+    center(views[i].edge);
+    feedback('已移除等待条件，保存流程后生效。');
+  }
+  function drawParallel(step, i, view) {
+    const edge = view.edge;
+    view.total = add(edge, 'strong', '');
+    view.total.className = 'parallelTitle';
+    const lanes = add(edge, 'div', '');
+    lanes.className = 'waitLanes';
+    view.parts = step.before.map((w, j) => {
+      const lane = add(lanes, 'div', '');
+      lane.className = 'waitLane' + (w.at ? ' confirmed' : '');
+      const card = add(lane, 'div', '');
+      card.className = 'waitCard';
+      const footer = document.createElement('div');
+      footer.className = 'waitControls';
+      if (w.at) {
+        add(card, 'strong', w.person || '等待事件');
+        if (w.event) add(card, 'span', w.event);
+        card.append(footer);
+        const stamp = add(footer, 'small', '✓ 已确认 · ' + readableTime(w.at));
+        stamp.title = '确认时间 ' + readableTime(w.at);
+        if (!step.at) {
+          const undo = add(footer, 'button', '撤回', () =>
+            modify(() => Flow.unconfirm(steps, i, j)),
+          );
+          undo.className = 'undoWait';
+          undo.setAttribute('aria-label', '撤回确认 ' + Flow.waitText(w));
+        }
+        return {};
+      }
+      const prefix = '第 ' + i + ' 步之后，分支 ' + (j + 1) + '，';
+      const person = field(
+        card,
+        'edgePerson',
+        prefix + '等谁',
+        w.person,
+        '等谁',
+        60,
+        (value) => {
+          w.person = value;
+        },
+        () => event.focus(),
+      );
+      const event = field(
+        card,
+        'edgeEvent',
+        prefix + '等什么',
+        w.event,
+        '等什么',
+        200,
+        (value) => {
+          w.event = value;
+        },
+        () => {
+          const next = view.parts[j + 1];
+          if (next?.person) next.person.focus();
+          else editBox(i);
+        },
+      );
+      card.append(footer);
+      const del = add(footer, 'button', '移除', () => removeWait(step, i, j, del));
+      del.className = 'removeWait';
+      del.setAttribute('aria-label', '移除分支 ' + (j + 1));
+      const pending = add(footer, 'small', '等待上一步');
+      const ok = add(footer, 'button', '确认完成', () => modify(() => Flow.confirm(steps, i, j)));
+      ok.className = 'edgeConfirm';
+      return { person, event, ok, pending };
+    });
+    add(lanes, 'span', '').className = 'joinArrow';
+    if (!step.at) addWaitButton(edge, step, i);
+    else add(edge, 'small', '全部已确认');
+  }
   function drawEdge(step, i, view) {
     const edge = (view.edge = add(list, 'div', ''));
     const link = step.before;
+    if (Array.isArray(link)) return drawParallel(step, i, view);
     const locked = step.at || link?.at;
     function update() {
       const person = view.person.value.trim(),
@@ -441,6 +697,7 @@ function createFlowPanel(task, stage, subject, initialStage) {
       modify(() => Flow.advance(steps, i, true)),
     );
     view.confirm.className = 'edgeConfirm';
+    addWaitButton(edge, step, i);
   }
   function drawCard(step, i, view) {
     const card = (view.card = add(list, 'div', ''));
@@ -514,6 +771,20 @@ function createFlowPanel(task, stage, subject, initialStage) {
               : !step.before
                 ? ' directEdge'
                 : '');
+        if (view.parts) {
+          const total = step.before.length;
+          const done = step.before.filter((w) => w.at).length;
+          view.edge.classList.add('parallelEdge');
+          view.edge.classList.toggle('linkDone', done === total);
+          view.total.textContent = '全部确认后继续 · ' + done + '/' + total;
+          view.parts.forEach(({ ok, pending }, j) => {
+            if (!ok) return;
+            ok.hidden = !waiting;
+            pending.hidden = waiting;
+            ok.setAttribute('aria-label', '确认完成 ' + Flow.waitText(step.before[j]));
+          });
+          view.badge.title = waiting ? '需要全部确认后才能开始' : '';
+        }
         if (view.confirm) {
           view.confirm.hidden = !waiting;
           view.status.hidden = waiting;
@@ -523,7 +794,15 @@ function createFlowPanel(task, stage, subject, initialStage) {
       view.card.className =
         'flowNode ' +
         (step.at ? 'doneStep' : active ? 'currentStep' : step.text ? 'lockedStep' : 'emptyNode');
-      view.badge.textContent = step.at ? '✓ 已完成' : active ? '轮到我' : step.text ? '未开始' : '';
+      view.badge.textContent = step.at
+        ? '✓ 已完成'
+        : active
+          ? '轮到我'
+          : waiting && view.parts
+            ? '等待确认'
+            : step.text
+              ? '未开始'
+              : '';
       if (view.advance) view.advance.hidden = !active || !step.text;
     });
     updateArrows();

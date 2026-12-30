@@ -114,11 +114,8 @@ const Schedule = (() => {
         const following = next(date, r.period, r.anchor);
         const fresh = { text: task.text, done: '', due, pinned: !!task.pinned, id: uid() };
         if (task.steps?.length) {
-          fresh.steps = task.steps.map(({ text, before }) => {
-            const node = { text, at: 0 };
-            if (before) node.before = { person: before.person, event: before.event, at: 0 };
-            return node;
-          });
+          const flow = typeof module === 'undefined' ? Flow : module.require('./flow');
+          fresh.steps = flow.copy(task.steps, true);
         }
         if (task.tags?.length) fresh.tags = task.tags.slice();
         if (task.category) fresh.category = task.category;
