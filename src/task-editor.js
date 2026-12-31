@@ -388,5 +388,5 @@ function createTaskEditor() {
       a.setSelectionRange(a.value.length, a.value.length);
     }
   }
-  return { edit, deadline, drawQuick, guardChanges, field, added };
+  return { edit, dates, deadline, drawQuick, guardChanges, field, added };
 }

@@ -107,6 +107,8 @@ function createTaskMenu() {
         panel.scrollTop = 0;
         if (compact) {
           taskMenu.classList.add('nested');
+          // A back button can make the nested list taller than its parent.
+          taskMenu.style.top = Math.max(8, Math.min(root.top, innerHeight - taskMenu.offsetHeight - 8)) + 'px';
           taskMenu.scrollTop = 0;
         } else {
           const x =
@@ -207,6 +209,7 @@ function createTaskMenu() {
           : '同一优先级内调整顺序';
       }
     }
+    item(extra, 'duplicate', 'copy', '复制为新任务', () => duplicateTask(t));
     item(extra, 'copy', 'copy', '复制任务内容', async () => {
       try {
         await navigator.clipboard.writeText(t.text);

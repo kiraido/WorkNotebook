@@ -20,6 +20,13 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
 
+## Workflow progress and batch actions in 1.8.0
+
+- Click a counter such as `1/3` to open the workflow. The amber badge shows how long the current wait has lasted. Partial confirmations keep the clock running. Older records without a reliable start time show only **跟进中**.
+- **周报** groups results by completion date, includes progress entries and daily notes from the selected week, and highlights carryovers. The open list shows tasks recorded by the end of that week that are still open today. Later completions appear separately. Task notes stay private.
+- Right-click a task and choose **更多操作 → 复制为新任务**. The new task goes on the selected day with its title, category, tags, notes and workflow. Steps and confirmations start fresh. History, deadlines, reminders, pins and repeat schedules stay with the original. **复制任务内容** still copies text to the clipboard.
+- Click **批量** to select rows or all filtered open tasks. Add, remove or clear tags, change or clear deadlines for this occurrence, or change status. Workflow tasks skip bulk status changes. Press Esc to leave selection mode. Copies and batch edits can be undone for six seconds.
+
 ## Quick entry below open tasks in 1.7.9
 
 Click the dashed **＋** below open tasks or press `/` to type in place. Press Enter to add tasks in succession. Click **添加** to submit and collapse the row. Press Esc, click × or click blank space to collapse it. Unsubmitted text, tags and the deadline stay in that day's local draft.

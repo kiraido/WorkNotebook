@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"
     />
-    <title>工作笔记本 1.7.10</title>
+    <title>工作笔记本 1.8.0</title>
     <link rel="stylesheet" href="app.css" />
     <link rel="stylesheet" href="workspace.css" />
     <script defer src="schedule.js"></script>
@@ -24,6 +24,7 @@
     <script defer src="task-menu.js"></script>
     <script defer src="task-editor.js"></script>
     <script defer src="task-list.js"></script>
+    <script defer src="task-tools.js"></script>
     <script defer src="renderer.js"></script>
   </head>
   <body>
@@ -99,9 +100,18 @@
         <div class="row heading">
           <img alt="" class="notebookMark" src="notebook.svg" />
           <h1 id="wt" class="grow">任务清单</h1>
+          <button id="batch" title="批量操作" aria-label="批量操作" data-i="batch"><span>批量</span></button>
           <button id="alerts" data-i="bell" title="任务提醒" aria-label="任务提醒"></button
           ><button id="memo" data-i="memo"><span id="memoText">日备注</span></button
           ><button id="create" title="新增任务（Ctrl + Enter）" data-i="pen">新增任务</button>
+        </div>
+        <div class="row" id="batchBar" role="group" aria-label="批量操作" hidden>
+          <button id="selectPending">全选待办</button>
+          <strong id="batchCount" class="grow" role="status"></strong>
+          <button id="batchTags">标签</button>
+          <button id="batchDue">期限</button>
+          <button id="batchStage">状态</button>
+          <button id="exitBatch" title="退出批量操作（Esc）">退出</button>
         </div>
         <div class="row tabs">
           <button id="every" data-i="inbox">全部待办<span id="n3"></span></button

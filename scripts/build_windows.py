@@ -21,7 +21,7 @@ FILES = (
     "flow.js", "flow-chart.js", "tags.js", "tracking.js","trail.js","vault.js","schedule.js","services.js","reminder.html","reminder.js",
     "app.css", "workspace.css", "main.js", "notebook.html", "notebook.ico", "notebook.svg",
     "package.json", "preload.js", "task-order.js", "task-edit.js", "records.js",
-    "calendar-view.js", "task-menu.js", "task-editor.js", "task-list.js", "renderer.js",
+    "calendar-view.js", "task-menu.js", "task-editor.js", "task-list.js", "task-tools.js", "renderer.js",
 )
 RUNTIME = (
     "chrome_100_percent.pak", "chrome_200_percent.pak", "d3dcompiler_47.dll",

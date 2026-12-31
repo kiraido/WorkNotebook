@@ -1,12 +1,12 @@
 'use strict';
 
 function createTaskList() {
-  function row(t, all, canMove, due) {
+  function row(t, all, canMove, due, duration) {
     const r = document.createElement('div');
     r.className = 'entry';
     r.dataset.s = t.s;
     r.dataset.i = t.i;
-    if (all) wireMove(r, t, canMove);
+    if (all && !batch.active) wireMove(r, t, canMove);
     const c = add(r, 'button', '', () => {
       if (t.steps?.length) {
         edit(t, false, false, 'flow');
@@ -51,10 +51,22 @@ function createTaskList() {
     );
     b.className = 'label';
     inlineTags(titleRow, t);
+    if (t.steps?.length) {
+      const { finished, waits } = Flow.inspect(t.steps);
+      const fraction = finished + '/' + t.steps.length;
+      const progress = add(titleRow, 'button', fraction, () => edit(t, false, false, 'flow'));
+      progress.className = 'flowCount';
+      progress.title = '流程已完成 ' + fraction + ' 步' +
+        (waits.length > 1 ? ' · 已确认 ' + waits.filter((w) => w.at).length + '/' + waits.length : '');
+      progress.setAttribute('aria-label', progress.title + '，打开流程');
+      titleRow.insertBefore(progress, titleRow.querySelector('.noTags'));
+    }
     if (!t.done && t.following) {
-      const badge = add(titleRow, 'button', '跟进中', () => edit(t, false, false, 'flow'));
+      const label = duration ? '已等 ' + duration : '跟进中';
+      const badge = add(titleRow, 'button', label, () => edit(t, false, false, 'flow'));
       badge.className = 'followTag';
-      badge.title = '打开子任务流程，确认对方进度';
+      badge.title = (duration ? '开始等待于 ' + Schedule.minute(new Date(Trail.waitStart(t))).replace('T', ' ') : '暂无等待起始时间') +
+        ' · 打开子任务流程';
       const placeholder = titleRow.querySelector('.noTags');
       if (placeholder) titleRow.insertBefore(badge, placeholder);
     }
@@ -166,6 +178,7 @@ function createTaskList() {
     r.onclick = (e) => {
       if (!e.target.closest('button')) edit(t);
     };
+    if (batch.active) batch.bind(r, t, c);
     return r;
   }
 
@@ -176,19 +189,20 @@ function createTaskList() {
     const all = list.id === 'all';
     if (!items.length || !old.size) list.replaceChildren();
     // Event handlers capture task snapshots. Invalidate on any field or context change.
-    const context = [day, mode, deadlines.today];
+    const context = [day, mode, deadlines.today, batch.active, batch.active && !all && openDone];
     items.forEach((task, i) => {
       const key = task.s + ':' + task.i;
       const movable = all && (TaskOrder.sameGroup(items[i - 1], task) ||
         TaskOrder.sameGroup(items[i + 1], task));
       const due = all ? dueLabel(task, deadlines) : null;
-      const signature = JSON.stringify([context, task, movable, due]);
+      const duration = !task.done && task.following ? Trail.elapsed(task) : '';
+      const signature = JSON.stringify([context, task, movable, due, duration]);
       const cached = old.get(key);
       if (cached?.signature === signature) {
         next.set(key, cached);
         old.delete(key);
       } else {
-        next.set(key, { signature, node: row(task, all, movable, due) });
+        next.set(key, { signature, node: row(task, all, movable, due, duration) });
       }
     });
     for (const { node } of old.values()) node.remove();

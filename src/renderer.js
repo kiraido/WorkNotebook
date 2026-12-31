@@ -30,6 +30,7 @@ const paths = {
   box: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
   menu: 'M3 6h18M3 12h18M3 18h18',
   pin: 'M7 3h10l-2 3v5l4 4H5l4-4V6zM12 15v7',
+  batch: 'M3 5l2 2 4-4M12 6h9M3 12l2 2 4-4M12 13h9M3 19l2 2 4-4M12 20h9',
   week: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',
   pen: 'M4 20l1-5L17 3l4 4L9 19zM14 6l4 4',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
@@ -269,7 +270,7 @@ $('following').onclick = () => choose('follow');
 $('focusDay').onclick = () => choose('day');
 $('expand').onclick = () => {
   openDone = !openDone;
-  toggleDone();
+  render();
 };
 function toggleDone() {
   $('expand').setAttribute('aria-expanded', openDone);
@@ -396,6 +397,7 @@ window.addEventListener('dragend', endMove);
 window.addEventListener('blur', endMove);
 
 const taskList = createTaskList();
+const batch = createBatch();
 function render() {
   endMove();
   closeTaskMenu();
@@ -406,6 +408,7 @@ function render() {
     done = tasks.filter((t) => t.done === day && categoryMatches(t));
   const scope = mode === 'all' ? pending : mode === 'follow' ? following : daily,
     shown = scope.filter((t) => included(t, filter, context));
+  batch.sync(shown, openDone ? done : []);
   const alarmCount = alarmTasks().length;
   $('alerts').title = '任务提醒 · ' + alarmCount + ' 项';
   $('alerts').classList.toggle('hasAlerts', alarmCount > 0);
@@ -470,6 +473,7 @@ function render() {
 // The explicit add row is outside the reconciled task list, so it never
 // participates in ordering, counts, drag targets or task keyboard navigation.
 function openQuick() {
+  if (batch.active) batch.exit();
   $('addLine').hidden = true;
   $('quick').hidden = false;
   $('text').focus();
@@ -495,7 +499,7 @@ document.addEventListener('click', (event) => {
 $('quick').onclick = (e) => {
   if (e.target === $('quick')) $('text').focus();
 };
-const { edit, deadline, drawQuick, guardChanges, field, added } = createTaskEditor();
+const { edit, dates, deadline, drawQuick, guardChanges, field, added } = createTaskEditor();
 $('create').onclick = () => edit(null, false, true);
 $('memo').title = '查看或编辑当日备注';
 $('summary').title = '按期限筛选，逾期优先';
@@ -569,6 +573,11 @@ $('memo').onclick = () => {
 document.onkeydown = (e) => {
   if (modal.open || e.isComposing) return;
   if (taskActions.current && !taskActions.contains(e.target)) closeTaskMenu();
+  if (batch.active && e.key === 'Escape' && !document.body.classList.contains('open')) {
+    e.preventDefault();
+    batch.exit();
+    return;
+  }
   if (e.key === 'Escape' && document.body.classList.contains('open')) {
     e.preventDefault();
     setSidebar(false);
@@ -595,31 +604,7 @@ document.onkeydown = (e) => {
 $('week').onclick = () => {
   const start = shift(day, -((dt(day).getDay() + 6) % 7)),
     end = shift(start, 6),
-    out = ['工作周报  ' + start + ' 至 ' + end];
-  for (let i = 0; i < 7; i++) {
-    const s = shift(start, i),
-      v = [short(s) + ' ' + wd(s)];
-    for (const stage of ['已完成', '跟进中', '待处理']) {
-      const arr = tasks
-        .filter((t) => (t.done || t.s) === s && Trail.stage(t) === stage)
-        .map(
-          (t) =>
-            '• ' +
-            (t.category ? '【' + t.category + '】' : '') +
-            t.text +
-            (!t.done && t.due ? '（截止 ' + t.due.replace('T', ' ') + '）' : ''),
-        );
-      if (arr.length) v.push(stage + '任务' + '\n' + arr.join('\n'));
-    }
-    const progress = tasks.flatMap((t) =>
-      (t.history || [])
-        .filter((e) => e.type === 'progress' && fmt(new Date(e.at)) === s)
-        .map((e) => '• ' + t.text + '　' + e.text),
-    );
-    if (progress.length) v.push('跟进记录\n' + progress.join('\n'));
-    if (data[s]?.work.trim()) v.push(data[s].work);
-    if (v.length > 1) out.push(v.join('\n'));
-  }
+    out = weeklyReport(start, end);
   show('本周工作汇总');
   add(body, 'small', '可以修改预览文字，修改不影响原记录。');
   const a = add(body, 'textarea', out.join('\n\n'));
@@ -728,7 +713,7 @@ function tick() {
   if (lastMinute !== clock()) {
     lastMinute = clock();
     // Refresh only when a relative deadline can change. Keep keyboard focus intact.
-    if (dueDates.size) {
+    if (dueDates.size || tasks.some((t) => !t.done && t.following)) {
       if (!document.activeElement?.closest('.entry')) render();
       else lastMinute = '';
     }
