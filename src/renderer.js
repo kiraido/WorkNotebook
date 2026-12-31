@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id),
   modal = $('modal'),
   body = $('body');
 const paths = {
+  plus: 'M4 12h16M12 4v16',
   branch: 'M3 3h7v6H3zM14 15h7v6h-7zM6.5 9v9H14M10 6h7.5v9',
   dots: 'M5 12h.2M12 12h.2M19 12h.2',
   calendar: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2',
@@ -427,40 +428,16 @@ function render() {
     const pos = list.scrollTop;
     taskList.update(list, arr, context);
     if (!arr.length) {
-      if (list.id === 'finished') {
-        add(list, 'button', '暂无完成记录，点「补记」添加', () => edit(null, true)).className = 'empty';
-      } else {
-        const b = add(list, 'button', '', () => {
-          if (filter || categoryScope !== null || tagScope !== null) {
-            resetFilters();
-          } else edit(null, false, true);
-        });
-        b.className = 'empty';
-        const narrowed = filter || categoryScope !== null || tagScope !== null;
-        b.append(svg(narrowed ? 'search' : 'flag'));
-        add(
-          b,
-          'strong',
-          narrowed
-            ? '没有符合条件的任务'
-            : mode === 'follow'
-              ? '暂时没有跟进中的任务'
-              : mode === 'day'
-                ? '当天暂无安排'
-                : done.length
-                  ? '待办已清空'
-                  : '从第一项任务开始',
-        );
-        if (!narrowed)
-          add(
-            b,
-            'small',
-            mode === 'follow'
-              ? '右键待办可转为跟进中，也可在这里直接添加'
-              : '在上方输入后按回车，或点这里填写详情',
-          );
-        add(b, 'span', narrowed ? '清除筛选' : mode === 'day' ? '＋ 添加当天任务' : '＋ 添加任务');
-      }
+      const narrowed = filter || categoryScope !== null || tagScope !== null;
+      const message = list.id === 'finished'
+        ? '暂无完成记录，点「补记」添加'
+        : narrowed ? '没有符合条件的任务'
+          : mode === 'follow' ? '暂时没有跟进中的任务'
+            : mode === 'day' ? '当天暂无安排'
+              : done.length ? '待办已清空' : '暂无待办任务';
+      const empty = add(list, 'div', message);
+      empty.className = 'emptyHint';
+      if (narrowed && list.id === 'all') add(empty, 'button', '清除筛选', resetFilters);
     }
     list.scrollTop = pos;
   }
@@ -490,21 +467,36 @@ function render() {
         ? '输入任务，回车添加'
         : '添加到 ' + short(day);
 }
-$('finished').onclick = (e) => {
-  if (e.target === $('finished')) edit(null, true);
-};
-$('all').onclick = (e) => {
-  if (e.target === $('all')) edit(null, false, true);
-};
+// The explicit add row is outside the reconciled task list, so it never
+// participates in ordering, counts, drag targets or task keyboard navigation.
+function openQuick() {
+  $('addLine').hidden = true;
+  $('quick').hidden = false;
+  $('text').focus();
+}
+function foldQuick(restoreFocus = false) {
+  if (draftFailed && !saveDraft()) return;
+  const draft = Boolean($('text').value || quickDue || quickTags.length);
+  $('resumeDraft').hidden = !draft;
+  $('addLine').setAttribute('aria-label', draft ? '继续编辑草稿' : '添加任务');
+  $('quick').classList.remove('invalid');
+  $('quick').hidden = true;
+  $('addLine').hidden = false;
+  if (restoreFocus) $('addLine').focus({ preventScroll: true });
+}
+$('addLine').onclick = openQuick;
+$('foldQuick').onclick = () => foldQuick(true);
+document.addEventListener('click', (event) => {
+  if ($('quick').hidden) return;
+  const path = event.composedPath();
+  if (![modal, $('quick'), $('addLine'), $('taskMenu'), $('toast')].some(el => path.includes(el)))
+    foldQuick();
+});
 $('quick').onclick = (e) => {
   if (e.target === $('quick')) $('text').focus();
 };
 const { edit, deadline, drawQuick, guardChanges, field, added } = createTaskEditor();
 $('create').onclick = () => edit(null, false, true);
-$('wt').parentNode.onclick = (e) => {
-  if (!e.target.closest('button')) edit(null, false, true);
-};
-$('wt').title = '新建任务';
 $('memo').title = '查看或编辑当日备注';
 $('summary').title = '按期限筛选，逾期优先';
 $('add2').onclick = () => edit(null, true);
@@ -533,8 +525,9 @@ $('quick').onsubmit = (e) => {
       ),
     )
   ) {
+    const keepTyping = document.activeElement === a;
     clearDraft();
-    a.focus();
+    if (!keepTyping) foldQuick(true);
     added(day, i, '');
   }
 };
@@ -584,7 +577,11 @@ document.onkeydown = (e) => {
       !e.target.closest('input,textarea,select,[contenteditable],#taskMenu') &&
       !document.body.classList.contains('open')) {
     e.preventDefault();
-    $('text').focus();
+    openQuick();
+  }
+  if (e.key === 'Escape' && !$('quick').hidden && !e.defaultPrevented) {
+    e.preventDefault();
+    foldQuick(true);
   }
   if (e.ctrlKey && e.key === 'f') {
     e.preventDefault();

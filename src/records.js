@@ -207,6 +207,7 @@ function loadDraft() {
   $('state').classList.toggle('draft', Boolean(found));
   if (damaged) fail('该日草稿无法读取，任务及备注仍可使用。');
   drawQuick();
+  foldQuick();
 }
 function clearDraft() {
   $('text').value = '';
@@ -216,6 +217,8 @@ function clearDraft() {
   drawQuick();
   $('state').classList.remove('draft');
   $('quick').classList.remove('invalid');
+  $('resumeDraft').hidden = true;
+  $('addLine').setAttribute('aria-label', '添加任务');
   try {
     localStorage.removeItem(draftKey(day));
     queueBackup();

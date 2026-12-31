@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'"
     />
-    <title>工作笔记本 1.7.8</title>
+    <title>工作笔记本 1.7.9</title>
     <link rel="stylesheet" href="app.css" />
     <link rel="stylesheet" href="workspace.css" />
     <script defer src="schedule.js"></script>
@@ -101,22 +101,8 @@
           <h1 id="wt" class="grow">任务清单</h1>
           <button id="alerts" data-i="bell" title="任务提醒" aria-label="任务提醒"></button
           ><button id="memo" data-i="memo"><span id="memoText">日备注</span></button
-          ><button id="create" title="详细添加任务（Ctrl + Enter）" data-i="pen">详细添加</button>
+          ><button id="create" title="新增任务（Ctrl + Enter）" data-i="pen">新增任务</button>
         </div>
-        <form class="row quick" id="quick">
-          <input
-            id="text"
-            title="按 / 快速输入任务"
-            aria-keyshortcuts="/"
-            aria-label="快速添加任务"
-            class="grow"
-            placeholder="输入任务，回车添加"
-            autocomplete="off"
-          /><kbd aria-hidden="true">/</kbd
-          ><button type="button" id="quickTags" title="添加标签" aria-haspopup="dialog"></button
-          ><button type="button" id="deadline" data-i="clock">截止时间</button
-          ><button class="primary">＋ 添加</button>
-        </form>
         <div class="row tabs">
           <button id="every" data-i="inbox">全部待办<span id="n3"></span></button
           ><button id="focusDay" data-i="calendar">
@@ -132,7 +118,40 @@
             hidden
           ></button>
         </div>
-        <div class="list" aria-label="待完成任务" id="all"></div>
+        <div id="pendingArea">
+          <div class="list" aria-label="待完成任务" id="all"></div>
+          <button
+            type="button"
+            id="addLine"
+            data-i="plus"
+            aria-label="添加任务"
+            aria-keyshortcuts="/"
+            aria-controls="quick"
+            title="添加任务（/）"
+          >
+            <span id="resumeDraft" hidden>继续编辑草稿</span>
+          </button>
+          <form class="row quick" id="quick" hidden>
+            <input
+              id="text"
+              title="按 / 快速输入任务"
+              aria-keyshortcuts="/"
+              aria-label="快速添加任务"
+              class="grow"
+              placeholder="输入任务，回车添加"
+              autocomplete="off"
+            /><button type="button" id="quickTags" title="添加标签" aria-haspopup="dialog"></button
+            ><button type="button" id="deadline" data-i="clock">截止时间</button
+            ><button class="primary">＋ 添加</button>
+            <button
+              type="button"
+              id="foldQuick"
+              aria-label="收起输入框"
+              title="收起输入框并保留草稿（Esc）"
+              data-i="close"
+            ></button>
+          </form>
+        </div>
         <div class="doneBox">
           <div class="row">
             <button

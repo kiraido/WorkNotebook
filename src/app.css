@@ -1145,9 +1145,6 @@ section {
 .source:hover {
   background: white;
 }
-#all {
-  cursor: pointer;
-}
 .quick.invalid:focus-within {
   border-color: #bf4634;
 }
@@ -1187,9 +1184,6 @@ section {
   min-height: 360px;
   padding: 18px 22px 14px;
   gap: 12px;
-}
-.board .heading {
-  cursor: pointer;
 }
 .heading b {
   font-size: 20px;
@@ -1331,7 +1325,6 @@ section {
 }
 #finished {
   flex: auto;
-  cursor: pointer;
 }
 #finished .label {
   color: #516b60;

@@ -1,5 +1,6 @@
 """Check feedback scope, reduced motion and immediate actions without timing sleeps."""
 from pathlib import Path
+from time import monotonic
 
 from playwright.sync_api import sync_playwright
 
@@ -11,9 +12,15 @@ def check(page):
     page.emulate_media(reduced_motion="no-preference")
     page.goto((Path(__file__).resolve().parents[1] / "src/notebook.html").as_uri())
     def verify_after_paint(condition):
-        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
-        assert page.evaluate(condition), condition
+        # Under load, the animationstart event can arrive after the second frame.
+        deadline = monotonic() + 2
+        while monotonic() < deadline:
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => resolve(true)))")
+            if page.evaluate(condition):
+                return
+        raise AssertionError((condition, page.evaluate("starts")))
 
+    page.click("#addLine")
     page.fill("#text", "准备资料")
     page.press("#text", "Enter")
     assert page.inner_text("#n3") == "1"

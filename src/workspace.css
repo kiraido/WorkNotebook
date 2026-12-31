@@ -146,9 +146,6 @@ header #week:hover,
   font-size: 22px;
   letter-spacing: 0.03em;
 }
-#wt:hover {
-  color: var(--accent);
-}
 .heading .notebookMark {
   width: 30px;
   height: 30px;
@@ -280,10 +277,92 @@ kbd {
 .tabs #summary.overdue:not(.active) {
   color: var(--overdue);
 }
-#all {
+#pendingArea {
   margin-top: -7px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 106px;
+  gap: 6px;
+}
+#all {
+  flex: 0 1 auto;
+  min-height: 0;
   scrollbar-gutter: stable;
 }
+#pendingArea > :is(#quick, #addLine) {
+  flex: none;
+}
+#addLine {
+  width: 100%;
+  min-height: 42px;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px dashed #aec5c9;
+  border-radius: 9px;
+  background: white;
+  color: #427579;
+}
+#addLine svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.1;
+}
+#addLine:hover,
+#addLine:focus-visible {
+  background: #f1f9f8;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#addLine:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+#addLine:active {
+  background: #e6f4f1;
+}
+#resumeDraft {
+  font-size: 13px;
+}
+#quick #foldQuick {
+  padding: 4px;
+  min-width: 28px;
+  color: var(--muted);
+}
+#foldQuick svg {
+  width: 16px;
+  height: 16px;
+}
+.emptyHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#finished .emptyHint {
+  justify-content: flex-start;
+  padding: 5px 0 7px 30px;
+}
+.emptyHint button {
+  color: var(--accent);
+  padding: 4px 7px;
+}
+@media (max-width: 440px) {
+  #quick {
+    gap: 2px;
+  }
+  #quick #foldQuick {
+    padding: 2px;
+    min-width: 23px;
+  }
+  #quick #deadline.set {
+    max-width: 70px;
+  }
+}
+
 #all .entry,
 #finished .entry {
   padding: 5px 5px 5px 0;
@@ -532,7 +611,9 @@ kbd {
   background: white;
 }
 #body
-  :is(.field, .trackingFields input, .trackingFields select, .tagInputLine input, .times input):not(.invalid) {
+  :is(.field, .trackingFields input, .trackingFields select, .tagInputLine input, .times input):not(
+    .invalid
+  ) {
   background: #f8fafb;
   border-color: #d6e1e5;
   color: var(--ink);

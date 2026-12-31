@@ -16,9 +16,15 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 1. Open **Releases** and download the Windows ZIP whose name starts with `WorkNotebook-`.
 2. Extract the entire ZIP, then double-click **工作笔记本.exe**. Keep the other files and folders alongside it.
-3. Type a task and press **Enter**. To add a deadline first, click **截止时间** and enter a number of hours or days, or pick a date and time.
+3. Click the dashed **＋** below the list, type a task and press **Enter**. To add a deadline first, click **截止时间** and enter a number of hours or days, or pick a date and time.
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
+
+## Quick entry below open tasks in 1.7.9
+
+Click the dashed **＋** below open tasks or press `/` to type in place. Press Enter to add tasks in succession. Click **添加** to submit and collapse the row. Press Esc, click × or click blank space to collapse it. Unsubmitted text, tags and the deadline stay in that day's local draft.
+
+Clicking the heading or blank space no longer opens a new task. Choose **新增任务** for more options or **补记** to log completed work.
 
 ## Task list layout in 1.7.8
 
@@ -137,6 +143,7 @@ python tests/test_parallel.py
 python tests/test_menu.py
 python tests/test_motion.py
 python tests/test_layout.py
+python tests/test_add_row.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 

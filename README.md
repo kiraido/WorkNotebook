@@ -14,9 +14,15 @@
 
 1. 在 Releases 中下载文件名以 `WorkNotebook-` 开头的 Windows ZIP。
 2. 将压缩包完整解压到常用文件夹，双击 **工作笔记本.exe**。请保留同目录的运行组件。
-3. 输入任务后按回车。若需指定期限，先点“截止时间”，可填相对时间或选择具体日期。
+3. 点击待办下方的虚线「＋」，输入任务后按回车。若需指定期限，先点“截止时间”，可填相对时间或选择具体日期。
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
+
+## 1.7.9 · 清单下方添加任务
+
+点击待办列表末尾的虚线「＋」或按 `/`，在原地输入任务。按回车可连续添加，点「添加」提交并收起。按 Esc、点「×」或点击空白处会收起输入框，未提交的文字、标签和截止时间保留在当日草稿中。
+
+点击标题和清单空白处不再弹出新增窗口。要设置更多任务信息，点右上角「新增任务」。记录已完成的事项，点「补记」。
 
 ## 1.7.8 · 清单布局
 
@@ -125,6 +131,7 @@ python tests/test_parallel.py
 python tests/test_menu.py
 python tests/test_motion.py
 python tests/test_layout.py
+python tests/test_add_row.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 

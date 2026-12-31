@@ -11,6 +11,7 @@ def verify(page):
     page.goto((Path(__file__).resolve().parents[1] / "src/notebook.html").as_uri())
     click, press = page.click, page.keyboard.press
     quick = page.locator("#text")
+    click("#addLine")
     quick.click()
     assert quick.evaluate("el => getComputedStyle(el).outlineStyle") == "none"
     assert page.locator("#quick").evaluate("el => getComputedStyle(el).boxShadow") == "none"
@@ -79,7 +80,7 @@ def verify(page):
         else:
             assert page.evaluate("""document.querySelector('#task-extra').getBoundingClientRect().right
                 <= document.querySelector('#taskMenu').getBoundingClientRect().left""")
-        click("#text")
+        click("#wt")
         assert not page.is_visible("#taskMenu")
     assert not errors, errors
 

@@ -203,7 +203,7 @@ function showAlerts() {
   show('任务提醒');
   const list = alarmTasks();
   add(body, 'small', '程序运行时会弹出桌面提醒，最小化后仍有效。退出后暂停，下次打开会补发。');
-  if (!list.length) add(body, 'p', '暂无提醒。在「详细添加」或任务右键菜单中设置提醒。');
+  if (!list.length) add(body, 'p', '暂无提醒。在「新增任务」或任务右键菜单中设置提醒。');
   for (const t of list) {
     const b = add(body, 'button', '', () => {
       modal.close();

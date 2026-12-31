@@ -16,6 +16,7 @@ def verify_tags(page):
     def tags():
         return page.evaluate("tasks.find(t=>t.text==='整理资料').tags")
 
+    click('#addLine')
     fill('#text','整理资料')
     click('#quickTags')
     select('紧急')
@@ -25,6 +26,7 @@ def verify_tags(page):
     save()
     page.reload()
     assert page.input_value('#text')=='整理资料'
+    click('#addLine')
     click('#quick .primary')
     assert tags()==['紧急','重要','合同']
     row = page.locator('#all .entry').first

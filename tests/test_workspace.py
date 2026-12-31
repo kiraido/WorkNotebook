@@ -28,6 +28,7 @@ with sync_playwright() as p:
     labels.first.click()
     assert page.input_value("#body textarea") == "新项目"
     page.click("#close")
+    page.click("#addLine")
     page.click("#deadline")
     assert page.evaluate("document.querySelector('#body').scrollWidth <= document.querySelector('#body').clientWidth")
     page.get_by_text("明天 09:00", exact=True).click()

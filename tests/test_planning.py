@@ -24,6 +24,7 @@ def check(page):
     def task(text):
         return page.evaluate("(text)=>tasks.find(t=>t.text===text)",text)
 
+    click('#addLine')
     for text in ['整理会议记录','核对数据']:
         fill('#text',text)
         page.press('#text','Enter')

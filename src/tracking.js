@@ -31,7 +31,7 @@ function filterPanel() {
     button.dataset.category = cat ?? '*';
   }
   if (chips.children.length === 2)
-    add(body, 'p', '在“详细添加”或“修改任务”里输入分类名，保存后即可在这里筛选。');
+    add(body, 'p', '在“新增任务”或“修改任务”里输入分类名，保存后即可在这里筛选。');
   add(body, 'small', '截止时间').className = 'filterLabel';
   const context = deadlineContext();
   filters.forEach((name, i) => {
