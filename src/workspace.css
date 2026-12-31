@@ -564,6 +564,17 @@ kbd {
   background: var(--accent);
   color: white;
 }
+/* The calendar is hidden while searching. Keep search matches unruled. */
+#calendar:not([hidden]) ~ #results > button:not(:last-child) {
+  position: relative;
+}
+#calendar:not([hidden]) ~ #results > button:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: auto 9px 0;
+  border-bottom: 1px dashed #c7d4da;
+  pointer-events: none;
+}
 #results button.selected {
   box-shadow: inset 3px 0 var(--accent);
 }
