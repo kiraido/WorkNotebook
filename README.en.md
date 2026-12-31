@@ -20,6 +20,12 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
 
+## Task list layout in 1.7.8
+
+Task names, tags and follow-up status share a line. Small colored dots mark the weekday of each record. Deadlines align on the right or move below the title in narrow windows. Click the clock to set a deadline. Task order and the data format are unchanged.
+
+Press `/` for quick entry or `Ctrl + F` to search. Click the × next to the funnel to clear filters.
+
 ## Subtle transitions in 1.7.7
 
 Buttons, checkmarks, menus and the sidebar give brief visual feedback. Switching lists or advancing a workflow highlights the affected count or status. The app keeps static cues and skips animations when your system requests reduced motion.
@@ -46,7 +52,7 @@ Navigate with ↑ and ↓. Press → to enter a submenu and ← or Esc to return
 
 ## Task list colors in 1.7.4
 
-The list and sidebar have a solid white background. Blue marks all open tasks, teal the selected day, amber follow-ups and green completed tasks. Overdue items retain their red text label. Record dates are tinted by weekday. Hover over a date for the full date and weekday. Colors do not affect sorting.
+The list and sidebar have a solid white background. Blue marks all open tasks, teal the selected day, amber follow-ups and green completed tasks. Overdue items retain their red text label. Dots beside record dates are tinted by weekday. Hover over a date for the full date and weekday. Colors do not affect sorting.
 
 ## Interactive workflow and timeline in 1.7.3
 
@@ -130,6 +136,7 @@ python tests/test_flow.py
 python tests/test_parallel.py
 python tests/test_menu.py
 python tests/test_motion.py
+python tests/test_layout.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 

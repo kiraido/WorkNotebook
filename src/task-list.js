@@ -35,7 +35,9 @@ function createTaskList() {
         );
       }
     });
-    c.title = t.done ? '恢复为待完成' : '标记完成，记入 ' + (mode === 'day' ? day : now());
+    c.title = t.steps?.length
+      ? (t.done ? '查看已完成的流程' : '打开子任务流程')
+      : t.done ? '恢复为待完成' : '标记完成，记入 ' + (mode === 'day' ? day : now());
     c.setAttribute('aria-label', c.title + ' · ' + t.text);
     c.className = 'check' + (t.done ? ' done' : '');
     c.setAttribute('role', 'checkbox');
@@ -49,6 +51,13 @@ function createTaskList() {
     );
     b.className = 'label';
     inlineTags(titleRow, t);
+    if (!t.done && t.following) {
+      const badge = add(titleRow, 'button', '跟进中', () => edit(t, false, false, 'flow'));
+      badge.className = 'followTag';
+      badge.title = '打开子任务流程，确认对方进度';
+      const placeholder = titleRow.querySelector('.noTags');
+      if (placeholder) titleRow.insertBefore(badge, placeholder);
+    }
     b.title = '点击编辑' + (t.due ? ' · 截止 ' + t.due.replace('T', ' ') : '');
     if (all && t.pinned) {
       r.classList.add('pinnedTask');
@@ -57,22 +66,17 @@ function createTaskList() {
       mark.title = '取消任务置顶';
       mark.setAttribute('aria-label', mark.title);
       mark.append(svg('pin'));
-      r.insertBefore(mark, info);
+      const placeholder = titleRow.querySelector('.noTags');
+      if (placeholder) titleRow.insertBefore(mark, placeholder);
     }
     if (
       t.category ||
       t.memo ||
-      (!t.done && t.following) ||
       t.repeat ||
       (!t.done && t.remind !== undefined)
     ) {
       const details = add(info, 'span', '');
       details.className = 'taskMeta';
-      if (!t.done && t.following) {
-        const badge = add(details, 'button', '跟进中', () => edit(t, false, false, 'flow'));
-        badge.className = 'followTag';
-        badge.title = '打开子任务流程，确认对方进度';
-      }
       if (t.category) details.append(categoryTag(t.category));
       if (t.memo) {
         const badge = add(details, 'span', '');
@@ -103,7 +107,8 @@ function createTaskList() {
       const [text, style] = due,
         e = add(r, 'button', text, () => deadline(t));
       e.className = 'due ' + style;
-      e.title = '设置截止时间';
+      e.title = t.due ? '修改截止时间' : '无截止时间，点击设置';
+      e.setAttribute('aria-label', (t.due ? text : '设置截止时间') + ' · ' + t.text);
       e.prepend(svg('clock'));
     }
     const trail = add(r, 'button', '', () => edit(t, false, false, true));

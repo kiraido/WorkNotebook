@@ -1221,14 +1221,14 @@ section {
 .tabs {
   gap: 4px;
 }
-.tabs > button:not(#summary) {
+.tabs > button:not(#summary, #resetFilters) {
   font-size: 14px;
   gap: 8px;
   padding: 8px 12px;
   color: var(--tab-ink);
   font-weight: 600;
 }
-.tabs > button[aria-pressed='true']:not(#summary) {
+.tabs > button[aria-pressed='true']:not(#summary, #resetFilters) {
   background: var(--tab-bg);
   color: var(--tab-ink);
 }
@@ -1432,7 +1432,7 @@ dialog {
   .heading b {
     font-size: 17px;
   }
-  .tabs > button:not(#summary) {
+  .tabs > button:not(#summary, #resetFilters) {
     padding: 7px;
     gap: 4px;
     font-size: 13px;
@@ -2417,7 +2417,7 @@ body.alarmWindow {
   padding: 2px 7px;
   font: 600 12px Arial;
 }
-.tabs > button:not(#summary):hover {
+.tabs > button:not(#summary, #resetFilters):hover {
   background: var(--tab-bg);
 }
 .tabs :is(#n1, #n3, #nFollow) {
@@ -2428,13 +2428,13 @@ body.alarmWindow {
   color: white;
   background: var(--tab-accent);
 }
-.tabs > button:not(#summary) svg {
+.tabs > button:not(#summary, #resetFilters) svg {
   width: 17px;
   height: 17px;
   stroke-width: 2;
 }
 @media (max-width: 740px) {
-  .tabs > button:not(#summary) svg {
+  .tabs > button:not(#summary, #resetFilters) svg {
     display: none;
   }
 }
@@ -2855,12 +2855,12 @@ dialog:has(#trailPanel:not([hidden])) {
   .tabs #summary span {
     max-width: 106px;
   }
-  .tabs > button:not(#summary) {
+  .tabs > button:not(#summary, #resetFilters) {
     padding: 7px 9px;
   }
 }
 @media (max-width: 620px) {
-  .tabs > button:not(#summary) {
+  .tabs > button:not(#summary, #resetFilters) {
     padding: 7px 5px;
     gap: 3px;
     font-size: 13px;

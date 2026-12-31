@@ -219,7 +219,7 @@ function isLate(t, context) {
   return !!t.due && t.due < context.minute;
 }
 function dueLabel(t, context = deadlineContext()) {
-  if (!t.due) return ['无截止时间', 'unset'];
+  if (!t.due) return ['设期限', 'unset'];
   const date = t.due.slice(0, 10),
     time = t.due.slice(11),
     late = isLate(t, context);
@@ -428,7 +428,7 @@ function render() {
     taskList.update(list, arr, context);
     if (!arr.length) {
       if (list.id === 'finished') {
-        add(list, 'button', '还没有完成记录，点击补记', () => edit(null, true)).className = 'empty';
+        add(list, 'button', '暂无完成记录，点「补记」添加', () => edit(null, true)).className = 'empty';
       } else {
         const b = add(list, 'button', '', () => {
           if (filter || categoryScope !== null || tagScope !== null) {
@@ -464,7 +464,7 @@ function render() {
     }
     list.scrollTop = pos;
   }
-  $('memo').textContent = data[day]?.work ? '日备注 •' : '日备注';
+  $('memoText').textContent = data[day]?.work ? '日备注 •' : '日备注';
   const late = scope.filter((t) => isLate(t, context)).length;
   const activeFilter = [
     tagScope === null ? '' : tagScope ? '#' + tagScope : '无标签',
@@ -478,9 +478,10 @@ function render() {
   add($('summary'), 'span', title);
   $('summary').title = activeFilter
     ? title + ' · ' + shown.length + ' 项'
-    : '按标签、分类和期限筛选';
+    : (late ? late + ' 项逾期，' : '') + '按标签、分类和期限筛选';
   $('summary').setAttribute('aria-label', $('summary').title);
   $('summary').classList.toggle('active', !!activeFilter);
+  $('summary').classList.toggle('overdue', !!late && !activeFilter);
   $('resetFilters').hidden = !activeFilter;
   $('text').placeholder =
     mode === 'follow'
@@ -561,7 +562,7 @@ $('memo').onclick = () => {
     'close',
     () => {
       side();
-      $('memo').textContent = data[day]?.work ? '日备注 •' : '日备注';
+      $('memoText').textContent = data[day]?.work ? '日备注 •' : '日备注';
     },
     { once: true },
   );
