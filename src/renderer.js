@@ -174,12 +174,20 @@ function undoFor(fn) {
     if (commit(fn)) note('已撤销');
   };
 }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let lastFlash;
+reducedMotion.addEventListener('change', () => lastFlash?.cancel());
 function flash(e) {
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    e.animate(
-      [{ boxShadow: 'inset 0 0 0 2px #3a907c' }, { boxShadow: 'inset 0 0 0 2px transparent' }],
-      { duration: 520 },
-    );
+  if (reducedMotion.matches || !e) return;
+  // A new interaction supersedes an earlier pulse, even during rapid clicks.
+  lastFlash?.cancel();
+  lastFlash = e.animate(
+    [{ opacity: 0.62, translate: '0 2px' }, { opacity: 1, translate: '0 0' }],
+    { duration: 145, easing: 'ease-out' },
+  );
+  lastFlash.onfinish = lastFlash.oncancel = (event) => {
+    if (lastFlash === event.target) lastFlash = null;
+  };
 }
 window.addEventListener('error', () => fail('操作没有完成，请重试。若仍失败，请先备份记录。'));
 window.addEventListener('unhandledrejection', () => fail('操作没有完成，请重试。'));
@@ -253,7 +261,7 @@ function choose(m) {
   filter = 0;
   render();
   $('all').scrollTop = 0;
-  flash($(m === 'all' ? 'every' : m === 'follow' ? 'following' : 'focusDay'));
+  flash($(m === 'all' ? 'n3' : m === 'follow' ? 'nFollow' : 'n1'));
 }
 $('every').onclick = () => choose('all');
 $('following').onclick = () => choose('follow');

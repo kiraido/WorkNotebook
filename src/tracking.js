@@ -172,7 +172,7 @@ function renderTimeline(parent, t, progress) {
     update();
   }
   function move(direction) {
-    list.scrollBy({ left: direction * list.firstElementChild.offsetWidth, behavior: 'smooth' });
+    list.scrollBy({ left: direction * list.firstElementChild.offsetWidth, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   }
   list.onscroll = update;
   list.onwheel = (e) => {

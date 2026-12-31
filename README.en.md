@@ -20,6 +20,10 @@ WorkNotebook runs on Windows 10 and 11 (x64). The app interface is in Simplified
 
 The Windows build is unsigned. To verify the download, run `Get-FileHash` on the ZIP in PowerShell and compare the SHA-256 hash with the one in the release notes.
 
+## Subtle transitions in 1.7.7
+
+Buttons, checkmarks, menus and the sidebar give brief visual feedback. Switching lists or advancing a workflow highlights the affected count or status. The app keeps static cues and skips animations when your system requests reduced motion.
+
 ## Parallel waits in 1.7.6
 
 In **子任务流程**, choose **＋ 并行等待** between two steps. Enter a person and the result you need on each branch. Add more branches as needed.
@@ -125,6 +129,7 @@ python tests/test_tags.py
 python tests/test_flow.py
 python tests/test_parallel.py
 python tests/test_menu.py
+python tests/test_motion.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 

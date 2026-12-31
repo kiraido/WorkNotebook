@@ -18,6 +18,10 @@
 
 适用于 Windows 10 / 11 x64。发行包尚未做数字签名。可以用 PowerShell 的 `Get-FileHash` 与发行说明里的 SHA-256 核对。
 
+## 1.7.7 · 轻量动效
+
+按钮按下、勾选完成、展开菜单和侧栏时会有短暂反馈。切换清单或推进流程时，动效只出现在对应的计数或状态上。系统启用「减少动态效果」时，应用会保留静态提示并关闭这些动画。
+
 ## 1.7.6 · 多人并行等待
 
 打开「子任务流程」，点两个步骤之间的「＋ 并行等待」。每条分支分别填写等谁、等什么，可以继续添加。
@@ -113,6 +117,7 @@ python tests/test_tags.py
 python tests/test_flow.py
 python tests/test_parallel.py
 python tests/test_menu.py
+python tests/test_motion.py
 node --test tests/planning.test.js tests/trail.test.js tests/flow.test.js
 ```
 

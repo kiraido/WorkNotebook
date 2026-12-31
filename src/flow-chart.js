@@ -390,7 +390,7 @@ function createFlowPanel(task, stage, subject, initialStage) {
   function scroll(dir) {
     list.scrollBy({
       left: dir * Math.max(175, list.clientWidth * 0.65),
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: reducedMotion.matches ? 'instant' : 'smooth',
     });
   }
   function updateArrows() {
@@ -474,6 +474,7 @@ function createFlowPanel(task, stage, subject, initialStage) {
     if (!validate()) return;
     if (!fn()) return;
     renderFlow();
+    flash(focus);
     feedback('流程已更新，点击“保存流程”后生效。');
     jumpActive();
   }
